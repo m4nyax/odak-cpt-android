@@ -1640,7 +1640,7 @@ fun PrivacyScreen(
                 Text("TIBBİ TANI & SORUMLULUK REDDİ", color = StudioWhite, fontSize = 12.sp, fontWeight = FontWeight.Black)
                 Text("• Odak-CPT TIBBİ BİR CİHAZ DEĞİLDİR ve DEHB dahil hiçbir tıbbi/psikolojik tanı koymaz veya tedavi etmez.", color = StudioSilver, fontSize = 11.5.sp)
                 Text("• Skorlar, Z-değeri tahminleri ve yaş/cinsiyet referans notları yalnızca bilgilendirme ve gözlem amaçlıdır.", color = StudioSilver, fontSize = 11.5.sp)
-                Text("• Yazılım "OLDUĞU GİBİ" (AS IS) sunulur. Doğrudan veya dolaylı zararlardan geliştirici sorumlu tutulamaz.", color = StudioSilver, fontSize = 11.5.sp)
+                Text("• Yazılım 'OLDUĞU GİBİ' (AS IS) sunulur. Doğrudan veya dolaylı zararlardan geliştirici sorumlu tutulamaz.", color = StudioSilver, fontSize = 11.5.sp)
                 Text("• Işığa duyarlılık, baş dönmesi veya göz yorgunluğu hissederseniz testi derhal sonlandırın. 18 yaş altı kullanımında ebeveyn gözetimi önerilir.", color = StudioMuted, fontSize = 11.sp)
             }
             else -> Column(
