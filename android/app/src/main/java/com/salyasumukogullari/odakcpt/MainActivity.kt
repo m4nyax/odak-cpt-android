@@ -193,10 +193,11 @@ class MainActivity : ComponentActivity() {
                         .background(StudioBlack)
                         .safeDrawingPadding(),
                     color = StudioBlack
-                ) {
+               ) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     when (screen) {
                         AppScreen.SPLASH -> SplashScreen(onFinished = { screen = AppScreen.HOME })
-
                         AppScreen.HOME -> HomeScreen(
                             participantName = participantName,
                             onNameChange = { participantName = it },
