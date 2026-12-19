@@ -198,7 +198,7 @@ object PdfReportGenerator {
             val left = MARGIN + col * (colW + 14f)
             val top = y + row * (cardH + 14f)
             val rect = RectF(left, top, left + colW, top + cardH)
-            c.drawRoundRect(rect, 10f, 10f, Paint().apply { color = Color.WHITE })
+            c.drawRoundRect(rect, 10f, 10f, Paint().apply { this.color = Color.WHITE })
             c.drawRoundRect(rect, 10f, 10f, borderP)
             c.drawRoundRect(RectF(left, top, left + 7f, top + cardH), 4f, 4f, Paint().apply { this.color = color })
 
