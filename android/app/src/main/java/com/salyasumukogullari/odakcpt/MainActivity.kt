@@ -163,8 +163,6 @@ class MainActivity : ComponentActivity() {
                 val liveState by sessionEngine.uiState.collectAsState()
 
                 BackHandler(enabled = screen != AppScreen.HOME && screen != AppScreen.SPLASH) {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     when (screen) {
                         AppScreen.TEST, AppScreen.PRACTICE -> {
                             if (screen == AppScreen.TEST && focusLockEnabled) {
