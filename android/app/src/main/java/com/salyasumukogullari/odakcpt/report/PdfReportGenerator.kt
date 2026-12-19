@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import com.salyasumukogullari.odakcpt.model.SessionReport
+import com.salyasumukogullari.odakcpt.data.SavedSessionItem
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
