@@ -1,0 +1,22 @@
+# Gradle / Build
+.gradle/
+build/
+**/build/
+*.apk
+*.aab
+*.exe
+*.msi
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+local.properties
+
+# Keystores & Secrets (ASLA GitHub'a yuklemeyin!)
+*.jks
+*.keystore
+*.pfx
+*.p12
+secrets.properties

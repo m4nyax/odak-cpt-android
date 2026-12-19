@@ -1,0 +1,109 @@
+name: Odak-CPT v1.0.0 — Android + Windows Derleme ve Yayin
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - name: Kaynak kodu indir
+        uses: actions/checkout@v4
+
+      - name: JDK 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Gradle 8.7 kur
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Birim testlerini calistir
+        run: gradle testDebugUnitTest --no-daemon
+
+      - name: Android Debug APK derle
+        run: gradle assembleDebug --no-daemon
+
+      - name: APK artifact yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Odak-CPT-Android-APK
+          path: android/app/build/outputs/apk/debug/*.apk
+
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - name: Kaynak kodu indir
+        uses: actions/checkout@v4
+
+      - name: JDK 17 kur (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Gradle 8.7 kur
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Windows Kotlin derlemesi
+        run: gradle compileKotlin --no-daemon
+
+      - name: Windows Portable paket (createDistributable)
+        run: gradle createDistributable --no-daemon
+
+      - name: Windows EXE installer (packageExe)
+        run: gradle packageExe --no-daemon
+
+      - name: Portable ZIP arsivle
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "build/compose/binaries/main/app/Odak-CPT/*" -DestinationPath "../Odak-CPT-v1.0.0-Windows-Portable.zip" -Force
+
+      - name: Windows EXE yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Odak-CPT-Windows-Setup-EXE
+          path: windows/build/compose/binaries/main/exe/*.exe
+
+      - name: Windows Portable ZIP yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Odak-CPT-Windows-Portable
+          path: Odak-CPT-v1.0.0-Windows-Portable.zip
+
+  github-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ build-android, build-windows ]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Artifactlari indir
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: GitHub Release olustur
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release-assets/*.apk
+            release-assets/*.exe
+            release-assets/*.zip
+          generate_release_notes: true

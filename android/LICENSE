@@ -1,0 +1,37 @@
+# Tescilli Yazılım Lisansı — Tüm Hakları Saklıdır (Proprietary / All Rights Reserved)
+
+**Telif Hakkı © 2026 Salyasümükoğulları Studio. Tüm hakları saklıdır.**
+Ürün: **Odak-CPT** (`com.salyasumukogullari.odakcpt`)
+
+Bu yazılım, kaynak kodları, algoritmaları, ses ve görsel çeldirici varlıkları,
+arayüz tasarımları, PDF rapor şablonları, logoları ve tüm dokümantasyonu
+**Salyasümükoğulları Studio**'nun münhasır fikri mülkiyetindedir.
+
+## 1. İzin Verilen Kullanım
+Size, işbu uygulamayı yalnızca **kişisel, ticari olmayan, eğitim/farkındalık ve
+kendini takip amaçlı** olarak tek bir Android cihazda kurma ve çalıştırma hakkı
+tanınan sınırlı, devredilemez, münhasır olmayan ve geri alınabilir bir lisans
+verilir.
+
+## 2. Yasaklanan Eylemler
+Salyasümükoğulları Studio'nun önceden verilmiş **yazılı izni** olmaksızın:
+- Bu yazılımı veya herhangi bir parçasını kopyalayamaz, çoğaltamaz, yayınlayamaz
+  veya yeniden dağıtamazsınız.
+- Kaynak kodunu tersine mühendisliğe tabi tutamaz (reverse engineering),
+  derlemesini çözemez (decompile) veya kaynak kodunu elde etmeye çalışamazsınız.
+- Ticari amaçla kiralayamaz, satamaz, alt lisanslayamaz veya hizmet olarak
+  sunamazsınız.
+- Logo, marka adı (`Salyasümükoğulları Studio`, `Odak-CPT`) ve telif bildirimlerini
+  kaldıramaz, değiştiremez veya yanıltıcı şekilde kullanamazsınız.
+
+## 3. Garanti Reddi ve Sorumluluk Sınırı
+BU YAZILIM "OLDUĞU GİBİ" (AS IS), AÇIK VEYA ZIMNİ HİÇBİR GARANTİ VERİLMEKSİZİN
+SUNULMAKTADIR. **TIBBİ BİR CİHAZ DEĞİLDİR** VE HİÇBİR TIBBİ/PSİKOLOJİK TANI KOYMAZ.
+Geliştirici, yazılımın kullanımından veya kullanılamamasından doğabilecek doğrudan,
+dolaylı, arızi veya özel zararlardan sorumlu tutulamaz.
+
+## 4. Uygulanacak Hukuk ve Yetki
+İşbu lisans Türkiye Cumhuriyeti yasalarına tabidir. Uyuşmazlıklarda Türkiye
+Cumhuriyeti mahkemeleri ve icra daireleri yetkilidir.
+
+İletişim & İzin Talepleri: https://github.com/m4nyax

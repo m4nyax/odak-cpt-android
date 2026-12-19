@@ -1,0 +1,23 @@
+# Telif, Marka ve Üçüncü Taraf Bileşen Bildirimleri (NOTICE)
+
+**Odak-CPT** (`com.salyasumukogullari.odakcpt`)
+**© 2026 Salyasümükoğulları Studio — Tüm Hakları Saklıdır.**
+
+## 1. Özgün Marka & Varlık Bildirimi
+- `Salyasümükoğulları Studio`, `Odak-CPT`, uygulama logosu (oniki köşeli geometrik
+  amblem), ses sentez algoritmaları ve özgün arayüz tasarımları
+  **Salyasümükoğulları Studio**'ya aittir.
+- **Bağımsızlık Bildirimi:** Odak-CPT; MOXO®, Conners CPT® veya başka herhangi bir
+  ticari klinik test üreticisi ile ilişkili değildir, onlar tarafından onaylanmamış
+  veya desteklenmemiştir. İlgili markalar kendi sahiplerinin mülkiyetindedir;
+  uygulama içinde geçen literatür referansları yalnızca bilimsel bağlam amaçlıdır.
+
+## 2. Üçüncü Taraf Açık Kaynak Kütüphaneler
+Uygulama aşağıdaki açık kaynaklı kütüphaneleri kendi lisansları kapsamında kullanır:
+- **AndroidX Core / Lifecycle / Activity Compose** — Apache License 2.0
+- **Jetpack Compose (UI / Material3 / Foundation)** — Apache License 2.0
+- **Kotlin Standard Library & Kotlinx Coroutines** — Apache License 2.0
+- **Google ML Kit Face Detection** — Google APIs Terms of Service / ML Kit Terms
+- **Android Platform SDK** — Apache License 2.0
+
+Apache License 2.0 metni: https://www.apache.org/licenses/LICENSE-2.0
