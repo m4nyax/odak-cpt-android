@@ -371,56 +371,6 @@ fun DesktopTodayScreen(
                         }
                     }
                 }
-                // Check-In ↔ d-CPT Performance Correlation Insights (100% offline)
-                val checkIns = remember { DesktopAdhdStorage.getAllCheckIns() }
-                val dayFmt = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
-                val paired = remember(records, checkIns) {
-                    records.mapNotNull { rec ->
-                        val ci = checkIns[dayFmt.format(Date(rec.timestampEpochMs))]
-                        if (ci != null) rec to ci else null
-                    }
-                }
-                DesktopCard(highlighted = paired.size >= 2, padding = 22.dp, spacing = 10.dp) {
-                    DesktopSectionLabel("YAŞAM & PERFORMANS KORELASYON İÇGÖRÜLERİ (%100 YEREL)", trailing = "${paired.size} EŞLEŞME")
-                    if (paired.size < 2) {
-                        Text(
-                            "Bugün sekmesinde uyku, kafein ve stres durumunu kaydedip farklı günlerde test yaptıkça kişisel odak korelasyonların burada otomatik hesaplanır.",
-                            color = StudioSilver,
-                            fontSize = 12.sp
-                        )
-                    } else {
-                        val goodSleep = paired.filter { it.second.sleepHours >= 7f }
-                        val lowSleep = paired.filter { it.second.sleepHours < 7f }
-                        if (goodSleep.isNotEmpty() && lowSleep.isNotEmpty()) {
-                            val attDiff = goodSleep.map { it.first.attentionScore }.average() - lowSleep.map { it.first.attentionScore }.average()
-                            val rtDiff = lowSleep.map { it.first.meanRtMs }.average() - goodSleep.map { it.first.meanRtMs }.average()
-                            Text(
-                                "• Uyku Etkisi (≥7 sa vs <7 sa): Dikkat ${String.format(Locale.US, "%+.1f", attDiff)} puan • Tepki Hızı ${String.format(Locale.US, "%+.0f", rtDiff)} ms fark.",
-                                color = StudioWhite,
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        val lowStress = paired.filter { it.second.stressLevel <= 2 }
-                        val highStress = paired.filter { it.second.stressLevel >= 3 }
-                        if (lowStress.isNotEmpty() && highStress.isNotEmpty()) {
-                            val impDiff = lowStress.map { it.first.impulsivityScore }.average() - highStress.map { it.first.impulsivityScore }.average()
-                            Text(
-                                "• Stres Etkisi (1–2 vs 3–5): Dürtü kontrolü ${String.format(Locale.US, "%+.1f", impDiff)} puan farklı.",
-                                color = StudioSilver,
-                                fontSize = 12.sp
-                            )
-                        }
-                        val avgSleep = paired.map { it.second.sleepHours }.average()
-                        val avgCaf = paired.map { it.second.caffeineCups }.average()
-                        Text(
-                            "• Eşleşen Gün Ortalaması: ${String.format(Locale.US, "%.1f", avgSleep)} saat uyku • ${String.format(Locale.US, "%.1f", avgCaf)} fincan kafein.",
-                            color = VoltLemon,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Black
-                        )
-                    }
-                }
             }
         }
     }
@@ -643,56 +593,6 @@ fun DesktopFocusZoneScreen(
                     }
                     DesktopAmbientRow("Hafif Yağmur", "Doğal sakinleştirici arka plan", volRain) {
                         volRain = it; mixer.setVolume(DesktopAmbientChannel.SOFT_RAIN, it); notifyAmbient()
-                    }
-                }
-                // Check-In ↔ d-CPT Performance Correlation Insights (100% offline)
-                val checkIns = remember { DesktopAdhdStorage.getAllCheckIns() }
-                val dayFmt = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
-                val paired = remember(records, checkIns) {
-                    records.mapNotNull { rec ->
-                        val ci = checkIns[dayFmt.format(Date(rec.timestampEpochMs))]
-                        if (ci != null) rec to ci else null
-                    }
-                }
-                DesktopCard(highlighted = paired.size >= 2, padding = 22.dp, spacing = 10.dp) {
-                    DesktopSectionLabel("YAŞAM & PERFORMANS KORELASYON İÇGÖRÜLERİ (%100 YEREL)", trailing = "${paired.size} EŞLEŞME")
-                    if (paired.size < 2) {
-                        Text(
-                            "Bugün sekmesinde uyku, kafein ve stres durumunu kaydedip farklı günlerde test yaptıkça kişisel odak korelasyonların burada otomatik hesaplanır.",
-                            color = StudioSilver,
-                            fontSize = 12.sp
-                        )
-                    } else {
-                        val goodSleep = paired.filter { it.second.sleepHours >= 7f }
-                        val lowSleep = paired.filter { it.second.sleepHours < 7f }
-                        if (goodSleep.isNotEmpty() && lowSleep.isNotEmpty()) {
-                            val attDiff = goodSleep.map { it.first.attentionScore }.average() - lowSleep.map { it.first.attentionScore }.average()
-                            val rtDiff = lowSleep.map { it.first.meanRtMs }.average() - goodSleep.map { it.first.meanRtMs }.average()
-                            Text(
-                                "• Uyku Etkisi (≥7 sa vs <7 sa): Dikkat ${String.format(Locale.US, "%+.1f", attDiff)} puan • Tepki Hızı ${String.format(Locale.US, "%+.0f", rtDiff)} ms fark.",
-                                color = StudioWhite,
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        val lowStress = paired.filter { it.second.stressLevel <= 2 }
-                        val highStress = paired.filter { it.second.stressLevel >= 3 }
-                        if (lowStress.isNotEmpty() && highStress.isNotEmpty()) {
-                            val impDiff = lowStress.map { it.first.impulsivityScore }.average() - highStress.map { it.first.impulsivityScore }.average()
-                            Text(
-                                "• Stres Etkisi (1–2 vs 3–5): Dürtü kontrolü ${String.format(Locale.US, "%+.1f", impDiff)} puan farklı.",
-                                color = StudioSilver,
-                                fontSize = 12.sp
-                            )
-                        }
-                        val avgSleep = paired.map { it.second.sleepHours }.average()
-                        val avgCaf = paired.map { it.second.caffeineCups }.average()
-                        Text(
-                            "• Eşleşen Gün Ortalaması: ${String.format(Locale.US, "%.1f", avgSleep)} saat uyku • ${String.format(Locale.US, "%.1f", avgCaf)} fincan kafein.",
-                            color = VoltLemon,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Black
-                        )
                     }
                 }
             }
