@@ -24,7 +24,7 @@ class CptEngineTest {
 
     @Test
     fun targetSymbolRotationNeverRepeatsPreviousAndPropagatesToProtocol() {
-        assertEquals(6, CptProtocolGenerator.targetSymbols.size)
+        assertEquals(10, CptProtocolGenerator.targetSymbols.size)
         CptProtocolGenerator.targetSymbols.forEach { prev ->
             val next = CptProtocolGenerator.pickNextTargetSymbol(prev.name)
             assertNotEquals(prev, next)
