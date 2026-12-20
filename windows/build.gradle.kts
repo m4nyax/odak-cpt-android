@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "com.salyasumukogullari.odak"
-version = "2.2.0"
+version = "2.3.0"
 
 kotlin {
     jvmToolchain(17)
@@ -27,8 +27,8 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Msi)
             packageName = "Odak"
-            packageVersion = "2.2.0"
-            description = "SAYIN STUDIO — Odak v2.2.0 DEHB Destek ve d-CPT Dikkat Platformu"
+            packageVersion = "2.3.0"
+            description = "SAYIN STUDIO — Odak v2.3.0 DEHB Destek ve d-CPT Dikkat Platformu"
             vendor = "SAYIN STUDIO"
             copyright = "Copyright (c) 2026 SAYIN STUDIO. Tum haklari saklidir."
             includeAllModules = false

@@ -93,7 +93,7 @@ object PdfReportGenerator {
         // İnce Elektrolit Volt Limon stüdyo şeridi
         c.drawRect(0f, 76f, PAGE_W.toFloat(), 80f, Paint().apply { color = Color.parseColor("#D4FF00") })
 
-        c.drawText("SAYIN STUDIO  |  ODAK v2.2.0", MARGIN, 24f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        c.drawText("SAYIN STUDIO  |  ODAK v2.3.0", MARGIN, 24f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#D4FF00"); textSize = 8.5f; letterSpacing = 0.14f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         })

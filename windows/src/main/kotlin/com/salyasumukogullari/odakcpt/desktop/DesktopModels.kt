@@ -2,7 +2,7 @@ package com.salyasumukogullari.odakcpt.desktop
 
 import java.util.UUID
 
-const val APP_VERSION = "2.2.0"
+const val APP_VERSION = "2.3.0"
 
 enum class DesktopScreen {
     SPLASH,

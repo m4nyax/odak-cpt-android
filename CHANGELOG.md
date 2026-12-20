@@ -1,5 +1,11 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [2.3.0] — Stüdyo 3D Görsel Çeldiriciler & 60 FPS Sinema VFX Motoru
+- **11 Gerçekçi 3D Stüdyo Render Sprite (Android + Windows):** Eski basit geometrik şekiller yerine şeffaf arka planlı, gerçekçi ışık-gölge ve malzeme yansımalı 3D render sprite'lar eklendi (Yolcu Jeti, 3 Süzülen Kuş, Mermer Desenli Bowling Topu + Parlak Lobutlar, Deri Dokulu Basketbol Topu, İşlemeli Altın Pirinç Gong, Dodge Charger Polis Arabası, Parlak Helyum Balon Demeti, Titanyum Akıllı Telefon, Çok Katmanlı Cam Lensli DSLR Kamera, 3D Atletik Koşucu).
+- **60 FPS Sinema Fizik & Parçacık VFX Motoru:** Basketbol topunda yerçekimi + squash-and-stretch esneme, bowling lobutlarında çarpışma şok dalgası ve balistik fırlama, jet kontreyl buhar izi + motor parıltısı, polis arabasında konik LED far huzmesi ve tavan çakar anamorfik lens flare, gongda harmonik titreşim ve akustik halkalar, kamerada 8 kollu yıldız flaş patlaması, telefonda iki fazlı gerçekçi titreşim ritmi, koşucuda kinetik motion-blur izleri.
+- **Atmosferik & UI Çeldiriciler Yenilendi:** Plazma kuyruklu kıvılcımlı meteor yağmuru, anamorfik kırmızı-mavi polis flaşörü, fosfor izli ve hedefli havacılık radarı, yerçekimli çift patlamalı havai fişekler, 3D dönen metalik konfetiler ve modern 2026 glassmorphic sahte push bildirim kartı.
+- **Merkez Güvenli Bölge Maskesi:** Tüm yeni 3D çeldiriciler merkez hedef uyaran alanını asla kapatmadan periferik alanda çalışır.
+
 ## [2.2.0] — 8D Uzamsal Ses, Tam MOXO Kalibrasyonu, Yeni Simge & Modern 2026 Arayüz
 ### Tasarım, Simge & Animasyon
 - **Yeni Uygulama Simgesi:** Siyah obsidian + beyaz optik diyafram halkası + Elektrolit Volt Limon (`#D4FF00`) nişangâh çekirdekli yeni Android Adaptive Icon, tüm mipmap PNG'leri, Play Store 512px ve çok çözünürlüklü Windows `.ico`.
