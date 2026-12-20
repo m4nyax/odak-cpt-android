@@ -11,14 +11,18 @@ val StudioWhite = Color(0xFFFFFFFF)
 val StudioSilver = Color(0xFFC8C8D0)
 val StudioMuted = Color(0xFF8A8A94)
 
-const val APP_VERSION = "1.0.0"
+const val APP_VERSION = "2.0.0"
 
 enum class DesktopScreen {
     SPLASH,
+    TODAY,
+    FOCUS,
     HOME,
     TEST,
     REPORT,
     HISTORY,
+    TRENDS,
+    DISTRACTOR_LAB,
     GAMES_GATE,
     GAMES,
     STUDIO

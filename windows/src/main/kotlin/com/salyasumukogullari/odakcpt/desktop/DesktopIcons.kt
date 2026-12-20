@@ -44,6 +44,27 @@ fun DesktopNavIcon(screen: DesktopScreen, tint: Color, modifier: Modifier = Modi
         val sw = 1.75.dp.toPx()
         val stroke = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
         when (screen) {
+            DesktopScreen.TODAY -> {
+                val r = w * 0.19f
+                drawCircle(tint, r, Offset(cx, cy), style = stroke)
+                for (i in 0 until 8) {
+                    val a = (i * (PI / 4.0)).toFloat()
+                    drawLine(
+                        tint,
+                        Offset(cx + cos(a) * (w * 0.28f), cy + sin(a) * (w * 0.28f)),
+                        Offset(cx + cos(a) * (w * 0.40f), cy + sin(a) * (w * 0.40f)),
+                        sw * 0.9f,
+                        StrokeCap.Round
+                    )
+                }
+            }
+            DesktopScreen.FOCUS -> {
+                val r = w * 0.34f
+                drawCircle(tint, r, Offset(cx, cy + h * 0.04f), style = stroke)
+                drawLine(tint, Offset(cx - w * 0.12f, h * 0.12f), Offset(cx + w * 0.12f, h * 0.12f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(cx, cy + h * 0.04f), Offset(cx, cy - r * 0.50f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(cx, cy + h * 0.04f), Offset(cx + r * 0.42f, cy + h * 0.04f), sw, StrokeCap.Round)
+            }
             DesktopScreen.HOME -> {
                 val r = w * 0.34f
                 drawCircle(tint, r, Offset(cx, cy), style = stroke)
@@ -53,14 +74,6 @@ fun DesktopNavIcon(screen: DesktopScreen, tint: Color, modifier: Modifier = Modi
                 drawLine(tint, Offset(cx, cy + r - tick * 0.25f), Offset(cx, cy + r + tick * 0.7f), sw, StrokeCap.Round)
                 drawLine(tint, Offset(cx - r - tick * 0.7f, cy), Offset(cx - r + tick * 0.25f, cy), sw, StrokeCap.Round)
                 drawLine(tint, Offset(cx + r - tick * 0.25f, cy), Offset(cx + r + tick * 0.7f, cy), sw, StrokeCap.Round)
-            }
-            DesktopScreen.GAMES_GATE -> {
-                val pad = w * 0.14f
-                drawRoundRect(tint, Offset(pad, h * 0.23f), Size(w - pad * 2f, h * 0.54f), CornerRadius(w * 0.18f, w * 0.18f), style = stroke)
-                drawLine(tint, Offset(w * 0.29f, cy), Offset(w * 0.43f, cy), sw * 0.9f, StrokeCap.Round)
-                drawLine(tint, Offset(w * 0.36f, cy - h * 0.07f), Offset(w * 0.36f, cy + h * 0.07f), sw * 0.9f, StrokeCap.Round)
-                drawCircle(tint, w * 0.045f, Offset(w * 0.64f, cy - h * 0.055f))
-                drawCircle(tint, w * 0.045f, Offset(w * 0.71f, cy + h * 0.055f))
             }
             DesktopScreen.HISTORY -> {
                 drawRoundRect(tint, Offset(w * 0.18f, h * 0.12f), Size(w * 0.64f, h * 0.76f), CornerRadius(w * 0.11f, w * 0.11f), style = stroke)
@@ -89,8 +102,9 @@ fun DesktopNavIcon(screen: DesktopScreen, tint: Color, modifier: Modifier = Modi
 @Composable
 fun DesktopBottomNavBar(current: DesktopScreen, onSelect: (DesktopScreen) -> Unit) {
     val items = listOf(
+        DesktopScreen.TODAY to "Bugün",
+        DesktopScreen.FOCUS to "Odaklan",
         DesktopScreen.HOME to "Test",
-        DesktopScreen.GAMES_GATE to "Oyunlar",
         DesktopScreen.HISTORY to "Arşiv",
         DesktopScreen.STUDIO to "Stüdyo"
     )
@@ -100,13 +114,15 @@ fun DesktopBottomNavBar(current: DesktopScreen, onSelect: (DesktopScreen) -> Uni
             .background(StudioSurface)
             .border(1.dp, StudioBorder)
             .padding(horizontal = 24.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
         items.forEach { (target, label) ->
-            val selected = current == target
+            val selected = current == target ||
+                (target == DesktopScreen.HOME && (current == DesktopScreen.GAMES_GATE || current == DesktopScreen.DISTRACTOR_LAB)) ||
+                (target == DesktopScreen.HISTORY && current == DesktopScreen.TRENDS)
             val scale by animateFloatAsState(
-                targetValue = if (selected) 1.06f else 1f,
+                targetValue = if (selected) 1.05f else 1f,
                 animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
             )
             Column(

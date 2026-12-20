@@ -5,8 +5,8 @@ plugins {
     id("org.jetbrains.compose") version "1.6.11"
 }
 
-group = "com.salyasumukogullari.odakcpt"
-version = "1.0.0"
+group = "com.salyasumukogullari.odak"
+version = "2.0.0"
 
 kotlin {
     jvmToolchain(17)
@@ -26,9 +26,9 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Msi)
-            packageName = "Odak-CPT"
-            packageVersion = "1.0.0"
-            description = "Salyasümükogullari Studio — Odak-CPT Masaustu Dikkat ve Odak Testi"
+            packageName = "Odak"
+            packageVersion = "2.0.0"
+            description = "Salyasümükogullari Studio — Odak v2.0.0 DEHB Destek ve Dikkat Platformu"
             vendor = "Salyasumukogullari Studio"
             copyright = "Copyright (c) 2026 Salyasumukogullari Studio. Tum haklari saklidir."
             includeAllModules = false
@@ -46,7 +46,7 @@ compose.desktop {
                 shortcut = true
                 dirChooser = true
                 perUserInstall = true
-                upgradeUuid = "7a5d2e90-4c8f-4b11-9d2e-631f80a1c001"
+                upgradeUuid = "7a5d2e90-4c8f-4b11-9d2e-631f80a1c002"
             }
         }
     }

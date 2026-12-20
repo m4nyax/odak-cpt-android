@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,9 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.loadImageBitmap
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -65,9 +63,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.ln
-import kotlin.math.sin
 import kotlin.random.Random
 
 @Composable
@@ -80,23 +76,35 @@ fun DesktopHomeScreen(
     trialCount: Int, onTrialCount: (Int) -> Unit,
     volume: Float, onVolume: (Float) -> Unit,
     onTestSound: () -> Unit,
+    onOpenGames: () -> Unit,
+    onOpenDistractorLab: () -> Unit,
     onStartTest: () -> Unit
 ) {
+    val targets = remember { DesktopStimulus.entries.filter { it.isTarget } }
+
     Box(modifier = Modifier.fillMaxSize().background(StudioBlack), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier
-                .widthIn(max = 820.dp)
+                .widthIn(max = 920.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 36.dp, vertical = 28.dp),
+                .padding(horizontal = 32.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column {
-                    Text("ODAK-CPT", color = StudioWhite, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                    Text("Masaüstü Sürüm v$APP_VERSION • F11 Tam Ekran • Space / Enter veya Fare", color = StudioMuted, fontSize = 12.sp)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("ODAK", color = StudioWhite, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+                    Text("d-CPT Test Merkezi v$APP_VERSION • F11 Tam Ekran • Space / Enter • Ctrl+B Hızlı Not", color = StudioMuted, fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = onOpenGames, shape = RoundedCornerShape(8.dp)) {
+                            Text("Odak Oyunları (6 Egzersiz)", color = StudioWhite, fontSize = 11.5.sp)
+                        }
+                        OutlinedButton(onClick = onOpenDistractorLab, shape = RoundedCornerShape(8.dp)) {
+                            Text("Çeldirici Lab (20 Ses + 6 Görsel)", color = StudioSilver, fontSize = 11.5.sp)
+                        }
+                    }
                 }
-                DesktopStimulusCard(symbol = target, cardSize = 84.dp)
+                DesktopStimulusCard(symbol = target, cardSize = 92.dp)
             }
 
             // Participant Card
@@ -121,18 +129,28 @@ fun DesktopHomeScreen(
                 }
             }
 
-            // Target & Test Parameters Card
+            // Target (ALL 10 shapes in 5+5) & Test Parameters Card
             Column(
                 modifier = Modifier.fillMaxWidth().background(StudioSurface, RoundedCornerShape(16.dp)).border(1.dp, StudioBorder, RoundedCornerShape(16.dp)).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("TEST AYARLARI", color = StudioMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Hedef Şekil:", color = StudioSilver, fontSize = 12.sp)
-                    DesktopStimulus.entries.filter { it.isTarget }.take(5).forEach { sym ->
-                        val sel = target == sym
-                        OutlinedButton(onClick = { onTarget(sym) }, shape = RoundedCornerShape(8.dp)) {
-                            Text(sym.label.removePrefix("Dolu "), color = if (sel) StudioWhite else StudioMuted, fontWeight = if (sel) FontWeight.Black else FontWeight.Normal, fontSize = 11.5.sp)
+                Text("TEST AYARLARI (10 HEDEF ŞEKİL)", color = StudioMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                targets.chunked(5).forEach { rowItems ->
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowItems.forEach { sym ->
+                            val sel = target == sym
+                            OutlinedButton(
+                                onClick = { onTarget(sym) },
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    sym.label.removePrefix("Dolu "),
+                                    color = if (sel) StudioWhite else StudioMuted,
+                                    fontWeight = if (sel) FontWeight.Black else FontWeight.Normal,
+                                    fontSize = 11.5.sp
+                                )
+                            }
                         }
                     }
                 }
@@ -146,7 +164,7 @@ fun DesktopHomeScreen(
                     }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Çeldirici Ses: %${(volume * 100).toInt()}", color = StudioSilver, fontSize = 12.sp, modifier = Modifier.width(130.dp))
+                    Text("Çeldirici Ses: %${(volume * 100).toInt()}", color = StudioSilver, fontSize = 12.sp, modifier = Modifier.width(136.dp))
                     Slider(value = volume, onValueChange = onVolume, modifier = Modifier.weight(1f))
                     OutlinedButton(onClick = onTestSound, shape = RoundedCornerShape(8.dp)) {
                         Text("Sesi Dene", color = StudioWhite, fontSize = 11.5.sp)
@@ -164,7 +182,7 @@ fun DesktopHomeScreen(
             }
 
             Text(
-                "Tıbbi tanı aracı değildir; kişisel dikkat ve odak performansı takip aracıdır. Tüm veriler yalnızca bu bilgisayarda (%APPDATA%\\OdakCPT) saklanır.",
+                "Tıbbi tanı aracı değildir; kişisel dikkat ve odak performansı takip/değerlendirme aracıdır. Tüm veriler yalnızca bu bilgisayarda (%APPDATA%\\Odak) saklanır.",
                 color = StudioMuted,
                 fontSize = 10.5.sp,
                 textAlign = TextAlign.Center,
@@ -192,6 +210,7 @@ fun DesktopTestScreen(
     var currentSymbol by remember { mutableStateOf<DesktopStimulus?>(null) }
     var distractorActive by remember { mutableStateOf(false) }
     var distractorSeed by remember { mutableIntStateOf(0) }
+    var distractorProgress by remember { mutableFloatStateOf(0f) }
 
     val responseState = remember {
         object {
@@ -223,6 +242,17 @@ fun DesktopTestScreen(
         onDispose { registerKeyHandler(null) }
     }
 
+    LaunchedEffect(distractorActive, distractorSeed) {
+        if (!distractorActive) return@LaunchedEffect
+        distractorProgress = 0f
+        var step = 0
+        while (distractorActive && step < 44) {
+            distractorProgress = (step / 44f).coerceIn(0f, 1f)
+            delay(24L)
+            step++
+        }
+    }
+
     LaunchedEffect(Unit) {
         for (c in 3 downTo 1) {
             countdown = c
@@ -250,7 +280,6 @@ fun DesktopTestScreen(
             currentSymbol = sym
             delay(520L)
 
-            // Void interval (still accepts response)
             currentSymbol = null
             delay(580L)
 
@@ -271,6 +300,8 @@ fun DesktopTestScreen(
         val timeliness = if (meanRt > 0) (100.0 - abs(meanRt - 430.0) * 0.14).coerceIn(10.0, 100.0) else 0.0
         val dPrime = (approxZ(hitRate) - approxZ(faRate))
         val sessionId = SimpleDateFormat("yyMMddHHmmss", Locale.US).format(Date())
+
+        DesktopAdhdStorage.markFocusDayCompleted()
 
         onFinish(
             DesktopSessionRecord(
@@ -304,7 +335,6 @@ fun DesktopTestScreen(
             .background(StudioBlack)
             .clickable { handleInput(System.nanoTime()) }
     ) {
-        // Minimal zero-noise top bar
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -320,23 +350,13 @@ fun DesktopTestScreen(
             }
         }
 
-        // Subtle peripheral 3D visual distractor layer
+        // Layered vector + 3D perspective distractor layer matching Android quality
         if (distractorActive) {
-            Canvas(
-                modifier = Modifier.fillMaxSize().graphicsLayer {
-                    cameraDistance = 14f * density
-                    rotationX = sin(phase) * 2.5f
-                    rotationY = cos(phase) * 3.0f
-                }
-            ) {
-                val w = size.width; val h = size.height
-                val side = distractorSeed % 4
-                val cx = when (side) { 0 -> w * 0.14f; 1 -> w * 0.86f; 2 -> w * 0.22f; else -> w * 0.78f }
-                val cy = when (side) { 0 -> h * 0.28f; 1 -> h * 0.30f; 2 -> h * 0.72f; else -> h * 0.70f }
-                val col = listOf(Color(0xFFEF4444), Color(0xFF3B82F6), Color(0xFFF59E0B), Color(0xFF10B981))[side]
-                drawCircle(col.copy(alpha = 0.24f), 96f + sin(phase * 2f) * 20f, Offset(cx, cy))
-                drawCircle(col.copy(alpha = 0.85f), 42f + cos(phase * 2f) * 8f, Offset(cx, cy))
-            }
+            DesktopVisualDistractorCanvas(
+                kindIndex = distractorSeed,
+                progress = distractorProgress,
+                phase = phase
+            )
         }
 
         Box(modifier = Modifier.align(Alignment.Center), contentAlignment = Alignment.Center) {
@@ -393,7 +413,7 @@ fun DesktopReportScreen(record: DesktopSessionRecord, statusMessage: String, onS
             if (statusMessage.isNotBlank()) Text(statusMessage, color = StudioWhite, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(onClick = onSavePdf, colors = ButtonDefaults.buttonColors(containerColor = StudioWhite, contentColor = StudioBlack)) { Text("PDF Kaydet (Farklı Kaydet)", fontWeight = FontWeight.Black) }
-                OutlinedButton(onClick = onBack) { Text("Ana Sayfaya Dön", color = StudioWhite) }
+                OutlinedButton(onClick = onBack) { Text("Test Merkezine Dön", color = StudioWhite) }
             }
         }
     }
@@ -403,15 +423,19 @@ fun DesktopReportScreen(record: DesktopSessionRecord, statusMessage: String, onS
 fun DesktopHistoryScreen(
     records: List<DesktopSessionRecord>,
     statusMessage: String,
+    onOpenTrends: () -> Unit,
     onSaveSinglePdf: (DesktopSessionRecord) -> Unit,
     onSaveComparisonPdf: () -> Unit
 ) {
     Box(modifier = Modifier.fillMaxSize().background(StudioBlack), contentAlignment = Alignment.TopCenter) {
-        Column(modifier = Modifier.widthIn(max = 820.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier = Modifier.widthIn(max = 880.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("RAPOR ARŞİVİ", color = StudioWhite, fontSize = 24.sp, fontWeight = FontWeight.Black)
-                if (records.size >= 2) {
-                    OutlinedButton(onClick = onSaveComparisonPdf) { Text("Son 2 Testi Karşılaştırmalı PDF", color = StudioWhite, fontSize = 12.sp) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onOpenTrends) { Text("Trend Grafiği (7g/30g/Tümü)", color = StudioWhite, fontSize = 12.sp) }
+                    if (records.size >= 2) {
+                        OutlinedButton(onClick = onSaveComparisonPdf) { Text("Son 2 Testi Karşılaştırmalı PDF", color = StudioWhite, fontSize = 12.sp) }
+                    }
                 }
             }
             if (statusMessage.isNotBlank()) Text(statusMessage, color = StudioWhite, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -437,19 +461,79 @@ fun DesktopHistoryScreen(
 }
 
 @Composable
-fun DesktopGamesGateScreen(onEnter: () -> Unit) {
+fun DesktopGamesGateScreen(onEnter: () -> Unit, onBack: () -> Unit) {
     Box(modifier = Modifier.fillMaxSize().background(StudioBlack), contentAlignment = Alignment.Center) {
         Column(
-            modifier = Modifier.widthIn(max = 520.dp).background(StudioSurface, RoundedCornerShape(16.dp)).border(1.dp, StudioBorder, RoundedCornerShape(16.dp)).padding(28.dp),
+            modifier = Modifier.widthIn(max = 540.dp).background(StudioSurface, RoundedCornerShape(16.dp)).border(1.dp, StudioBorder, RoundedCornerShape(16.dp)).padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("ODAK OYUNLARI", color = StudioWhite, fontSize = 22.sp, fontWeight = FontWeight.Black)
-            Text("Önemli Not: Odak oyunlarını CPT testinden önce oynamak test performansını etkileyebilir. Oyunları test sonrasında oynamanız önerilir.", color = StudioSilver, fontSize = 12.5.sp, textAlign = TextAlign.Center)
-            Button(onClick = onEnter, colors = ButtonDefaults.buttonColors(containerColor = StudioWhite, contentColor = StudioBlack)) {
-                Text("Anladım, Eriksen Flanker Egzersizini Aç", fontWeight = FontWeight.Black)
+            Text("ODAK OYUNLARI (6 EGZERSİZ)", color = StudioWhite, fontSize = 22.sp, fontWeight = FontWeight.Black)
+            Text(
+                "Önemli Not: Odak oyunlarını d-CPT testinden önce oynamak test performansını etkileyebilir. Oyunları test sonrasında veya dinlenme aralarında oynamanız önerilir.",
+                color = StudioSilver,
+                fontSize = 12.5.sp,
+                textAlign = TextAlign.Center
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = onBack) { Text("Geri", color = StudioSilver) }
+                Button(onClick = onEnter, colors = ButtonDefaults.buttonColors(containerColor = StudioWhite, contentColor = StudioBlack)) {
+                    Text("Anladım, Oyunları Aç", fontWeight = FontWeight.Black)
+                }
             }
         }
+    }
+}
+
+@Composable
+fun DesktopGamesHubScreen(onBack: () -> Unit) {
+    var activeGame by remember { mutableIntStateOf(0) } // 0=Menu, 1=Flanker, 2=GoNoGo, 3=DigitSpan, 4=Stroop, 5=VisualSearch, 6=Rhythm
+    val titles = listOf(
+        1 to ("Eriksen Flanker (3×5)" to "Çevredeki çeldirici oklara aldırmadan tam ortadaki okun yönünü seç."),
+        2 to ("Go / No-Go" to "Yeşil/Beyaz uyarıcı gelince bas, Kırmızı dur işaretinde elini çek."),
+        3 to ("Sayı Dizisi (Working Memory)" to "Kısa süre görünen sayı dizisini aklında tutup doğru gir."),
+        4 to ("Stroop Renk Testi" to "Kelimenin anlamına değil, yazıldığı RENGİNE göre hızlıca karar ver."),
+        5 to ("Görsel Arama" to "Benzer semboller arasındaki farklı hedefi en hızlı şekilde bul."),
+        6 to ("Ritim Sabrı" to "Hedef süre dolduğunda sabırla bekleyip tam anında dokun.")
+    )
+
+    if (activeGame == 0) {
+        Box(modifier = Modifier.fillMaxSize().background(StudioBlack), contentAlignment = Alignment.TopCenter) {
+            Column(modifier = Modifier.widthIn(max = 900.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(32.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("ODAK OYUNLARI MERKEZİ", color = StudioWhite, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                    OutlinedButton(onClick = onBack) { Text("Geri Dön", color = StudioWhite) }
+                }
+                titles.chunked(2).forEach { pair ->
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        pair.forEach { (id, info) ->
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .background(StudioSurface, RoundedCornerShape(14.dp))
+                                    .border(1.dp, StudioBorder, RoundedCornerShape(14.dp))
+                                    .clickable { activeGame = id }
+                                    .padding(18.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(info.first, color = StudioWhite, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text(info.second, color = StudioSilver, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    when (activeGame) {
+        1 -> DesktopFlankerGameScreen { activeGame = 0 }
+        2 -> DesktopGoNoGoGameScreen { activeGame = 0 }
+        3 -> DesktopDigitSpanGameScreen { activeGame = 0 }
+        4 -> DesktopStroopGameScreen { activeGame = 0 }
+        5 -> DesktopVisualSearchGameScreen { activeGame = 0 }
+        else -> DesktopRhythmGameScreen { activeGame = 0 }
     }
 }
 
@@ -459,34 +543,179 @@ fun DesktopFlankerGameScreen(onBack: () -> Unit) {
     var congruent by remember { mutableStateOf(Random.nextBoolean()) }
     var score by remember { mutableIntStateOf(0) }
     var total by remember { mutableIntStateOf(0) }
-
     fun answer(choseRight: Boolean) {
-        total++
-        if (choseRight == centerRight) score++
-        centerRight = Random.nextBoolean()
-        congruent = Random.nextBoolean()
+        total++; if (choseRight == centerRight) score++
+        centerRight = Random.nextBoolean(); congruent = Random.nextBoolean()
     }
-
-    val centerArrow = if (centerRight) "→" else "←"
-    val flankArrow = if (congruent) centerArrow else if (centerRight) "←" else "→"
-    val rowLine = "$flankArrow  $flankArrow  $centerArrow  $flankArrow  $flankArrow"
-    val flankOnly = "$flankArrow  $flankArrow  $flankArrow  $flankArrow  $flankArrow"
-
+    val c = if (centerRight) "→" else "←"
+    val f = if (congruent) c else if (centerRight) "←" else "→"
+    val rowLine = "$f  $f  $c  $f  $f"
+    val flankOnly = "$f  $f  $f  $f  $f"
     Box(modifier = Modifier.fillMaxSize().background(StudioBlack), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Text("ERIKSEN FLANKER (3×5 MATRİS)", color = StudioMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-            Text("Yalnızca TAM ORTADAKİ okun yönünü seçin.", color = StudioSilver, fontSize = 13.sp)
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.background(StudioSurface, RoundedCornerShape(16.dp)).border(1.dp, StudioBorder, RoundedCornerShape(16.dp)).padding(28.dp)) {
                 Text(flankOnly, color = StudioWhite, fontSize = 30.sp, fontWeight = FontWeight.Black)
                 Text(rowLine, color = StudioWhite, fontSize = 30.sp, fontWeight = FontWeight.Black)
                 Text(flankOnly, color = StudioWhite, fontSize = 30.sp, fontWeight = FontWeight.Black)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Button(onClick = { answer(false) }, colors = ButtonDefaults.buttonColors(containerColor = StudioWhite, contentColor = StudioBlack)) { Text("← SOL", fontWeight = FontWeight.Black, fontSize = 15.sp) }
-                Button(onClick = { answer(true) }, colors = ButtonDefaults.buttonColors(containerColor = StudioWhite, contentColor = StudioBlack)) { Text("SAĞ →", fontWeight = FontWeight.Black, fontSize = 15.sp) }
+                Button(onClick = { answer(false) }, colors = ButtonDefaults.buttonColors(containerColor = StudioWhite, contentColor = StudioBlack)) { Text("← SOL", fontWeight = FontWeight.Black) }
+                Button(onClick = { answer(true) }, colors = ButtonDefaults.buttonColors(containerColor = StudioWhite, contentColor = StudioBlack)) { Text("SAĞ →", fontWeight = FontWeight.Black) }
             }
             Text("Doğru: $score / $total", color = StudioSilver, fontSize = 12.sp)
-            TextButton(onClick = onBack) { Text("Geri Dön", color = StudioMuted) }
+            TextButton(onClick = onBack) { Text("Oyunlara Dön", color = StudioMuted) }
+        }
+    }
+}
+
+@Composable
+fun DesktopGoNoGoGameScreen(onBack: () -> Unit) {
+    var isGo by remember { mutableStateOf(true) }
+    var score by remember { mutableIntStateOf(0) }
+    var errors by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1300L)
+            isGo = Random.nextFloat() < 0.7f
+        }
+    }
+    Box(modifier = Modifier.fillMaxSize().background(StudioBlack), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Text("GO / NO-GO", color = StudioMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+            Box(
+                modifier = Modifier.size(190.dp).background(if (isGo) StudioWhite else Color(0xFFDC2626), RoundedCornerShape(95.dp)).clickable {
+                    if (isGo) score++ else errors++
+                    isGo = Random.nextFloat() < 0.7f
+                },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(if (isGo) "BAS" else "DUR", color = if (isGo) StudioBlack else StudioWhite, fontSize = 28.sp, fontWeight = FontWeight.Black)
+            }
+            Text("İsabet: $score • Dürtüsel Hata: $errors", color = StudioSilver, fontSize = 12.5.sp)
+            TextButton(onClick = onBack) { Text("Oyunlara Dön", color = StudioMuted) }
+        }
+    }
+}
+
+@Composable
+fun DesktopDigitSpanGameScreen(onBack: () -> Unit) {
+    var level by remember { mutableIntStateOf(4) }
+    var seq by remember { mutableStateOf(List(4) { Random.nextInt(1, 10) }.joinToString("")) }
+    var showing by remember { mutableStateOf(true) }
+    var input by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    LaunchedEffect(seq) {
+        showing = true
+        delay(2200L)
+        showing = false
+    }
+    Box(modifier = Modifier.fillMaxSize().background(StudioBlack), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.widthIn(max = 420.dp)) {
+            Text("SAYI DİZİSİ ($level HANE)", color = StudioMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+            Box(modifier = Modifier.fillMaxWidth().height(90.dp).background(StudioSurface, RoundedCornerShape(16.dp)).border(1.dp, StudioBorder, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                Text(if (showing) seq.toCharArray().joinToString("  ") else "• ".repeat(level), color = StudioWhite, fontSize = 30.sp, fontWeight = FontWeight.Black)
+            }
+            OutlinedTextField(value = input, onValueChange = { if (it.all(Char::isDigit)) input = it }, label = { Text("Gördüğünüz sayıyı girin") }, singleLine = true)
+            Button(
+                onClick = {
+                    if (input == seq) { level = (level + 1).coerceAtMost(9); msg = "Doğru! Seviye arttı." }
+                    else { level = (level - 1).coerceAtLeast(3); msg = "Yanlış (Doğrusu: $seq)" }
+                    input = ""
+                    seq = List(level) { Random.nextInt(1, 10) }.joinToString("")
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = StudioWhite, contentColor = StudioBlack)
+            ) { Text("Kontrol Et", fontWeight = FontWeight.Black) }
+            if (msg.isNotBlank()) Text(msg, color = StudioSilver, fontSize = 12.sp)
+            TextButton(onClick = onBack) { Text("Oyunlara Dön", color = StudioMuted) }
+        }
+    }
+}
+
+@Composable
+fun DesktopStroopGameScreen(onBack: () -> Unit) {
+    val palette = listOf("KIRMIZI" to Color(0xFFEF4444), "MAVİ" to Color(0xFF3B82F6), "YEŞİL" to Color(0xFF10B981), "SARI" to Color(0xFFFACC15))
+    var wordIdx by remember { mutableIntStateOf(0) }
+    var colorIdx by remember { mutableIntStateOf(1) }
+    var score by remember { mutableIntStateOf(0) }
+    var total by remember { mutableIntStateOf(0) }
+    fun pick(idx: Int) {
+        total++; if (idx == colorIdx) score++
+        wordIdx = Random.nextInt(palette.size)
+        colorIdx = Random.nextInt(palette.size)
+    }
+    Box(modifier = Modifier.fillMaxSize().background(StudioBlack), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Text("STROOP RENK TESTİ (YAZININ RENGİNİ SEÇ)", color = StudioMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+            Text(palette[wordIdx].first, color = palette[colorIdx].second, fontSize = 46.sp, fontWeight = FontWeight.Black)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                palette.forEachIndexed { i, (label, _) ->
+                    OutlinedButton(onClick = { pick(i) }) { Text(label, color = StudioWhite, fontWeight = FontWeight.Bold) }
+                }
+            }
+            Text("Doğru: $score / $total", color = StudioSilver, fontSize = 12.sp)
+            TextButton(onClick = onBack) { Text("Oyunlara Dön", color = StudioMuted) }
+        }
+    }
+}
+
+@Composable
+fun DesktopVisualSearchGameScreen(onBack: () -> Unit) {
+    var oddIdx by remember { mutableIntStateOf(Random.nextInt(16)) }
+    var score by remember { mutableIntStateOf(0) }
+    Box(modifier = Modifier.fillMaxSize().background(StudioBlack), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("GÖRSEL ARAMA — FARKLI OLANI BUL", color = StudioMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+            (0 until 4).forEach { r ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    (0 until 4).forEach { c ->
+                        val idx = r * 4 + c
+                        val isOdd = idx == oddIdx
+                        Box(
+                            modifier = Modifier.size(64.dp).background(StudioSurface, RoundedCornerShape(12.dp)).border(1.dp, StudioBorder, RoundedCornerShape(12.dp)).clickable {
+                                if (isOdd) { score++; oddIdx = Random.nextInt(16) }
+                            },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(if (isOdd) "◆" else "◇", color = StudioWhite, fontSize = 26.sp, fontWeight = FontWeight.Black)
+                        }
+                    }
+                }
+            }
+            Text("Bulunan: $score", color = StudioSilver, fontSize = 12.sp)
+            TextButton(onClick = onBack) { Text("Oyunlara Dön", color = StudioMuted) }
+        }
+    }
+}
+
+@Composable
+fun DesktopRhythmGameScreen(onBack: () -> Unit) {
+    var waiting by remember { mutableStateOf(false) }
+    var targetMs by remember { mutableIntStateOf(3000) }
+    var startNano by remember { mutableStateOf(0L) }
+    var feedback by remember { mutableStateOf("Başlat'a bas, $targetMs ms geçtiğini hissettiğinde Dur'a bas.") }
+    Box(modifier = Modifier.fillMaxSize().background(StudioBlack), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text("RİTİM SABRI (ZAMAN ALGISI)", color = StudioMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+            Text("Hedef Süre: ${targetMs / 1000} saniye", color = StudioWhite, fontSize = 28.sp, fontWeight = FontWeight.Black)
+            Button(
+                onClick = {
+                    if (!waiting) {
+                        waiting = true
+                        startNano = System.nanoTime()
+                        feedback = "Bekle... tam zamanı gelince tekrar bas."
+                    } else {
+                        val elapsedMs = ((System.nanoTime() - startNano) / 1_000_000L).toInt()
+                        val diff = abs(elapsedMs - targetMs)
+                        waiting = false
+                        feedback = "Senin süren: $elapsedMs ms (Sapma: ${diff} ms)"
+                        targetMs = listOf(2000, 3000, 4000, 5000).random()
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = StudioWhite, contentColor = StudioBlack)
+            ) { Text(if (waiting) "DUR!" else "BAŞLAT", fontWeight = FontWeight.Black, fontSize = 16.sp) }
+            Text(feedback, color = StudioSilver, fontSize = 12.5.sp)
+            TextButton(onClick = onBack) { Text("Oyunlara Dön", color = StudioMuted) }
         }
     }
 }
@@ -501,7 +730,7 @@ fun DesktopStudioScreen(statusMessage: String, onCheckUpdate: () -> Unit) {
         }.getOrNull()
     }
     val apps = listOf(
-        "Odak-CPT" to "Çeldiricili sürekli performans testi, 20 stüdyo WAV sesi ve çevrimdışı PDF raporlama.",
+        "Odak (v$APP_VERSION)" to "DEHB günlük yaşam asistanı, d-CPT testi, 4 kanallı ses mikseri, 20 stüdyo WAV ve çevrimdışı PDF raporlama.",
         "KYKTagram" to "KYK ve kampüs yaşamını tek çatı altında toplayan sade ve hızlı topluluk uygulaması.",
         "SalyaKasa" to "İnternetsiz çalışan, gizlilik odaklı kişisel bütçe ve birikim asistanı.",
         "SalyaDpi" to "Yerel DNS/DoH yönetimi, bağlantı profilleri ve izleyici filtreleme aracı.",
@@ -511,7 +740,7 @@ fun DesktopStudioScreen(statusMessage: String, onCheckUpdate: () -> Unit) {
     )
 
     Box(modifier = Modifier.fillMaxSize().background(StudioBlack), contentAlignment = Alignment.TopCenter) {
-        Column(modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier = Modifier.widthIn(max = 780.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(
                 modifier = Modifier.fillMaxWidth().background(StudioSurface, RoundedCornerShape(16.dp)).border(1.dp, StudioBorder, RoundedCornerShape(16.dp)).padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,

@@ -105,7 +105,7 @@ fun DesktopSplashScreen(onFinished: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(18.dp))
-            Text("ODAK-CPT", color = StudioWhite, fontSize = 28.sp, fontWeight = FontWeight.Black, letterSpacing = 6.sp, modifier = Modifier.graphicsLayer { alpha = titleAlpha.value })
+            Text("ODAK", color = StudioWhite, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 8.sp, modifier = Modifier.graphicsLayer { alpha = titleAlpha.value })
             Spacer(Modifier.height(6.dp))
             Text("SALYASÜMÜKOĞULLARI STUDIO", color = StudioMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.8.sp, modifier = Modifier.graphicsLayer { alpha = titleAlpha.value * 0.85f })
         }

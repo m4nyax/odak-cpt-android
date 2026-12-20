@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.loadImageBitmap
@@ -44,10 +45,11 @@ import java.net.URI
 
 fun main() = application {
     val windowState = rememberWindowState(
-        size = DpSize(1180.dp, 760.dp),
+        size = DpSize(1220.dp, 780.dp),
         position = WindowPosition.Aligned(androidx.compose.ui.Alignment.Center)
     )
     val audioEngine = remember { DesktopAudioEngine() }
+    val ambientMixer = remember { DesktopAmbientMixer() }
     var settings by remember { mutableStateOf(DesktopStorage.loadSettings()) }
     audioEngine.volume = settings.distractorVolume
 
@@ -63,6 +65,7 @@ fun main() = application {
     var totalTrials by remember { mutableStateOf(40) }
     var statusMessage by remember { mutableStateOf("") }
     var pendingUpdate by remember { mutableStateOf<DesktopReleaseInfo?>(null) }
+    var showQuickDump by remember { mutableStateOf(false) }
 
     // Hardware key trigger callback for millisecond-precision Space / Enter test input
     var onTestKeyPress by remember { mutableStateOf<((Long) -> Unit)?>(null) }
@@ -76,14 +79,23 @@ fun main() = application {
     }
 
     Window(
-        onCloseRequest = ::exitApplication,
-        title = "Odak-CPT v$APP_VERSION — Salyasümükoğulları Studio",
+        onCloseRequest = {
+            ambientMixer.release()
+            exitApplication()
+        },
+        title = "Odak v$APP_VERSION — Salyasümükoğulları Studio",
         state = windowState,
         icon = iconPainter,
         onPreviewKeyEvent = { ev ->
             if (ev.type == KeyEventType.KeyDown) {
-                when (ev.key) {
-                    Key.F11 -> {
+                when {
+                    ev.isCtrlPressed && ev.key == Key.B -> {
+                        if (screen != DesktopScreen.TEST) {
+                            showQuickDump = true
+                            true
+                        } else false
+                    }
+                    ev.key == Key.F11 -> {
                         windowState.placement = if (windowState.placement == WindowPlacement.Fullscreen) {
                             WindowPlacement.Floating
                         } else {
@@ -91,7 +103,7 @@ fun main() = application {
                         }
                         true
                     }
-                    Key.Spacebar, Key.Enter -> {
+                    ev.key == Key.Spacebar || ev.key == Key.Enter -> {
                         val cb = onTestKeyPress
                         if (screen == DesktopScreen.TEST && cb != null) {
                             cb(System.nanoTime())
@@ -122,7 +134,16 @@ fun main() = application {
                 Column(modifier = Modifier.fillMaxSize()) {
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                         when (screen) {
-                            DesktopScreen.SPLASH -> DesktopSplashScreen { screen = DesktopScreen.HOME }
+                            DesktopScreen.SPLASH -> DesktopSplashScreen { screen = DesktopScreen.TODAY }
+
+                            DesktopScreen.TODAY -> DesktopTodayScreen(
+                                onOpenFocus = { screen = DesktopScreen.FOCUS },
+                                onOpenTest = { screen = DesktopScreen.HOME },
+                                onOpenTrends = { records = DesktopStorage.listRecords(); screen = DesktopScreen.TRENDS },
+                                onOpenDistractorLab = { screen = DesktopScreen.DISTRACTOR_LAB }
+                            )
+
+                            DesktopScreen.FOCUS -> DesktopFocusZoneScreen(mixer = ambientMixer)
 
                             DesktopScreen.HOME -> DesktopHomeScreen(
                                 name = participantName,
@@ -144,6 +165,8 @@ fun main() = application {
                                     DesktopStorage.saveSettings(settings)
                                 },
                                 onTestSound = { audioEngine.playRandom() },
+                                onOpenGames = { screen = DesktopScreen.GAMES_GATE },
+                                onOpenDistractorLab = { screen = DesktopScreen.DISTRACTOR_LAB },
                                 onStartTest = {
                                     windowState.placement = WindowPlacement.Fullscreen
                                     screen = DesktopScreen.TEST
@@ -192,6 +215,7 @@ fun main() = application {
                             DesktopScreen.HISTORY -> DesktopHistoryScreen(
                                 records = records,
                                 statusMessage = statusMessage,
+                                onOpenTrends = { records = DesktopStorage.listRecords(); screen = DesktopScreen.TRENDS },
                                 onSaveSinglePdf = { r ->
                                     val f = DesktopPdfExporter.saveSingleSessionDialog(r)
                                     statusMessage = if (f != null) "PDF kaydedildi: ${f.name}" else ""
@@ -204,12 +228,23 @@ fun main() = application {
                                 }
                             )
 
-                            DesktopScreen.GAMES_GATE -> DesktopGamesGateScreen(
-                                onEnter = { screen = DesktopScreen.GAMES }
+                            DesktopScreen.TRENDS -> DesktopTrendsScreen(
+                                records = records,
+                                onBack = { screen = DesktopScreen.HISTORY }
                             )
 
-                            DesktopScreen.GAMES -> DesktopFlankerGameScreen(
-                                onBack = { screen = DesktopScreen.GAMES_GATE }
+                            DesktopScreen.DISTRACTOR_LAB -> DesktopDistractorLabScreen(
+                                audioEngine = audioEngine,
+                                onBack = { screen = DesktopScreen.HOME }
+                            )
+
+                            DesktopScreen.GAMES_GATE -> DesktopGamesGateScreen(
+                                onEnter = { screen = DesktopScreen.GAMES },
+                                onBack = { screen = DesktopScreen.HOME }
+                            )
+
+                            DesktopScreen.GAMES -> DesktopGamesHubScreen(
+                                onBack = { screen = DesktopScreen.HOME }
                             )
 
                             DesktopScreen.STUDIO -> DesktopStudioScreen(
@@ -231,9 +266,13 @@ fun main() = application {
                     }
 
                     val showNav = screen in setOf(
+                        DesktopScreen.TODAY,
+                        DesktopScreen.FOCUS,
                         DesktopScreen.HOME,
-                        DesktopScreen.GAMES_GATE,
                         DesktopScreen.HISTORY,
+                        DesktopScreen.TRENDS,
+                        DesktopScreen.DISTRACTOR_LAB,
+                        DesktopScreen.GAMES_GATE,
                         DesktopScreen.STUDIO
                     )
                     if (showNav) {
@@ -243,6 +282,13 @@ fun main() = application {
                             screen = target
                         }
                     }
+                }
+
+                if (showQuickDump) {
+                    DesktopQuickBrainDumpDialog(
+                        onDismiss = { showQuickDump = false },
+                        onSaved = { statusMessage = "Not akıl boşaltmaya kaydedildi." }
+                    )
                 }
 
                 val upd = pendingUpdate

@@ -46,7 +46,7 @@ object DesktopPdfExporter {
 
     fun saveSingleSessionDialog(record: DesktopSessionRecord): File? {
         val chooser = JFileChooser().apply {
-            dialogTitle = "Odak-CPT PDF Raporunu Kaydet"
+            dialogTitle = "Odak PDF Raporunu Kaydet"
             fileFilter = FileNameExtensionFilter("PDF Belgeleri (*.pdf)", "pdf")
             selectedFile = File("OdakCPT_Rapor_${record.sessionId}.pdf")
         }
@@ -62,7 +62,7 @@ object DesktopPdfExporter {
 
     fun saveComparisonDialog(latest: DesktopSessionRecord, previous: DesktopSessionRecord): File? {
         val chooser = JFileChooser().apply {
-            dialogTitle = "Karşılaştırmalı Odak-CPT PDF Raporunu Kaydet"
+            dialogTitle = "Karşılaştırmalı Odak PDF Raporunu Kaydet"
             fileFilter = FileNameExtensionFilter("PDF Belgeleri (*.pdf)", "pdf")
             selectedFile = File("OdakCPT_Karsilastirma_${latest.sessionId}.pdf")
         }
@@ -97,7 +97,7 @@ object DesktopPdfExporter {
             backgroundColor = Color.BLACK
             border = Rectangle.NO_BORDER
             setPadding(16f)
-            addElement(Paragraph("SALYASÜMÜKOĞULLARI STUDIO  |  ODAK-CPT v$APP_VERSION (WINDOWS)", subF))
+            addElement(Paragraph("SALYASÜMÜKOĞULLARI STUDIO  |  ODAK v$APP_VERSION (WINDOWS)", subF))
             addElement(Paragraph("DİKKAT VE ODAK PERFORMANS RAPORU", titleF))
             addElement(Paragraph("Oturum #${record.sessionId}  •  $dateStr", subF))
         })
@@ -167,7 +167,7 @@ object DesktopPdfExporter {
             backgroundColor = Color.BLACK
             border = Rectangle.NO_BORDER
             setPadding(16f)
-            addElement(Paragraph("SALYASÜMÜKOĞULLARI STUDIO  |  ODAK-CPT v$APP_VERSION", subF))
+            addElement(Paragraph("SALYASÜMÜKOĞULLARI STUDIO  |  ODAK v$APP_VERSION", subF))
             addElement(Paragraph("2 OTURUMLU KARŞILAŞTIRMALI RAPOR", titleF))
             addElement(Paragraph("Önceki: #${previous.sessionId}   →   Son: #${latest.sessionId}", subF))
         })

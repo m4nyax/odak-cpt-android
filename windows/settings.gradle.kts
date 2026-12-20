@@ -1,4 +1,4 @@
-rootProject.name = "Odak-CPT-Windows"
+rootProject.name = "Odak-Windows"
 
 pluginManagement {
     repositories {
