@@ -1,4 +1,4 @@
-name: Odak-CPT v1.0.0 — Android + Windows Derleme ve Yayin
+name: Odak v2.0.0 — Android + Windows Derleme ve Yayin
 
 on:
   push:
@@ -39,7 +39,7 @@ jobs:
       - name: APK artifact yukle
         uses: actions/upload-artifact@v4
         with:
-          name: Odak-CPT-Android-APK
+          name: Odak-v2.0.0-Android-APK
           path: android/app/build/outputs/apk/debug/*.apk
 
   build-windows:
@@ -80,13 +80,13 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Odak-v2.0.0-Windows-Setup-EXE
-       path: windows/build/compose/binaries/main/exe/*.exe
+          path: windows/build/compose/binaries/main/exe/*.exe
 
-   - name: Windows Portable ZIP yukle
-     uses: actions/upload-artifact@v4
-     with:
-       name: Odak-v2.0.0-Windows-Portable
-       path: Odak-v2.0.0-Windows-Portable.zip
+      - name: Windows Portable ZIP yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Odak-v2.0.0-Windows-Portable
+          path: Odak-v2.0.0-Windows-Portable.zip
 
   github-release:
     if: startsWith(github.ref, 'refs/tags/v')
