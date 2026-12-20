@@ -84,7 +84,7 @@ fun OtherAppsScreen(
     fun sendEmail() {
         runCatching {
             val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$contactEmail")).apply {
-                putExtra(Intent.EXTRA_SUBJECT, "Salyasümükoğulları Studio — Odak-CPT v${BuildConfig.VERSION_NAME}")
+                putExtra(Intent.EXTRA_SUBJECT, "Salyasümükoğulları Studio — Odak v${BuildConfig.VERSION_NAME}")
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(intent)
@@ -104,7 +104,7 @@ fun OtherAppsScreen(
     val apps = listOf(
         StudioProduct(
             key = "odak_cpt",
-            name = "Odak-CPT",
+            name = "Odak",
             category = "Bilişsel Performans",
             summary = "Çeldiricili sürekli performans testi, 2D/3D + sesli uyaran motoru, odak oyunları ve çevrimdışı PDF karne.",
             status = "v${BuildConfig.VERSION_NAME} • Kurulu",
@@ -358,7 +358,7 @@ fun OtherAppsScreen(
                 letterSpacing = 0.4.sp
             )
             Text(
-                text = "Odak-CPT v${BuildConfig.VERSION_NAME} • Tıbbi tanı aracı değildir",
+                text = "Odak v${BuildConfig.VERSION_NAME} • Tıbbi tanı aracı değildir",
                 color = StudioMuted,
                 fontSize = 10.sp
             )

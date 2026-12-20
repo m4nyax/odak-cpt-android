@@ -7,8 +7,8 @@ import android.graphics.pdf.PdfDocument
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
-import com.salyasumukogullari.odakcpt.model.SessionReport
 import com.salyasumukogullari.odakcpt.data.SavedSessionItem
+import com.salyasumukogullari.odakcpt.model.SessionReport
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -94,7 +94,7 @@ object PdfReportGenerator {
         c.drawRect(0f, 76f, PAGE_W * 0.5f, 80f, Paint().apply { color = COL_BLUE })
         c.drawRect(PAGE_W * 0.5f, 76f, PAGE_W.toFloat(), 80f, Paint().apply { color = COL_RED })
 
-        c.drawText("SALYASÜMÜKOĞULLARI STUDIO  |  ODAK-CPT v1.0.0", MARGIN, 24f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        c.drawText("SALYASÜMÜKOĞULLARI STUDIO  |  ODAK v2.0.0", MARGIN, 24f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#CBD5E1"); textSize = 8.5f; letterSpacing = 0.14f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         })
@@ -113,7 +113,7 @@ object PdfReportGenerator {
     private fun drawFooter(c: Canvas, sessionId: String) {
         c.drawLine(MARGIN, PAGE_H - 36f, PAGE_W - MARGIN, PAGE_H - 36f, Paint().apply { color = COL_DARK; strokeWidth = 0.8f })
         c.drawText(
-            "SALYASÜMÜKOĞULLARI STUDIO • Odak-CPT Raporu • #$sessionId • Tek başına tıbbi tanı aracı değildir.",
+            "SALYASÜMÜKOĞULLARI STUDIO • Odak Raporu • #$sessionId • Tek başına tıbbi tanı aracı değildir.",
             MARGIN, PAGE_H - 20f,
             Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#64748B"); textSize = 7.8f }
         )
@@ -446,7 +446,7 @@ object PdfReportGenerator {
         c.drawText("YASAL VE KLİNİK SORUMLULUK BEYANI", MARGIN + 12f, warnTop + 18f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COL_RED; textSize = 9.2f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         })
-        val disclaimer = "Bu belge, Salyasümükoğulları Studio tarafından geliştirilen Odak-CPT uygulaması ile üretilmiş kişisel dikkat performansı öz-takip ve gözlem çıktısıdır. Tek başına tıbbi DEHB tanısı koymaz, tedavi veya ilaç dozu önerisi sunmaz. Kesin klinik değerlendirme için uzman hekime başvurunuz."
+        val disclaimer = "Bu belge, Salyasümükoğulları Studio tarafından geliştirilen Odak uygulaması ile üretilmiş kişisel dikkat performansı öz-takip ve gözlem çıktısıdır. Tek başına tıbbi DEHB tanısı koymaz, tedavi veya ilaç dozu önerisi sunmaz. Kesin klinik değerlendirme için uzman hekime başvurunuz."
         var wy = warnTop + 34f
         wrapText(disclaimer, bodyP, PAGE_W - 2 * MARGIN - 24f).forEach { line ->
             c.drawText(line, MARGIN + 12f, wy, bodyP)

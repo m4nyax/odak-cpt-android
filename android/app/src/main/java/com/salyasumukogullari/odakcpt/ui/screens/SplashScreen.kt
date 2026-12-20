@@ -244,7 +244,7 @@ fun SplashScreen(onFinished: () -> Unit) {
             Spacer(modifier = Modifier.height(18.dp))
 
             Text(
-                text = "ODAK-CPT",
+                text = "ODAK",
                 color = StudioWhite,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Black,

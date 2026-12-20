@@ -64,6 +64,18 @@ fun NavVectorIcon(
         val stroke = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
         when (screen) {
+            AppScreen.TODAY -> {
+                drawRoundRect(tint, Offset(w * 0.16f, h * 0.18f), Size(w * 0.68f, h * 0.64f), CornerRadius(w * 0.14f, w * 0.14f), style = stroke)
+                drawLine(tint, Offset(w * 0.30f, h * 0.42f), Offset(w * 0.70f, h * 0.42f), sw * 0.9f, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.30f, h * 0.60f), Offset(w * 0.56f, h * 0.60f), sw * 0.9f, StrokeCap.Round)
+            }
+
+            AppScreen.FOCUS -> {
+                drawCircle(tint, w * 0.34f, Offset(cx, cy), style = stroke)
+                drawLine(tint, Offset(cx, cy), Offset(cx, cy - w * 0.18f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(cx, cy), Offset(cx + w * 0.14f, cy + w * 0.08f), sw, StrokeCap.Round)
+            }
+
             AppScreen.HOME -> {
                 // Focus crosshair (odak nişangâhı)
                 val r = w * 0.34f
@@ -230,8 +242,9 @@ fun StudioBottomNavBarV1(
     onSelect: (AppScreen) -> Unit
 ) {
     val items = listOf(
+        AppScreen.TODAY to "Bugün",
+        AppScreen.FOCUS to "Odaklan",
         AppScreen.HOME to "Test",
-        AppScreen.GAMES_GATE to "Oyunlar",
         AppScreen.HISTORY to "Arşiv",
         AppScreen.OTHER_APPS to "Stüdyo"
     )

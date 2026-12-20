@@ -90,10 +90,14 @@ import com.salyasumukogullari.odakcpt.util.UpdateCheckResult
 import com.salyasumukogullari.odakcpt.util.UpdateReleaseInfo
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
+import com.salyasumukogullari.odakcpt.data.AdhdSuiteStorage
+import com.salyasumukogullari.odakcpt.engine.AmbientSoundMixer
+import com.salyasumukogullari.odakcpt.ui.screens.AdhdTodayScreen
+import com.salyasumukogullari.odakcpt.ui.screens.FocusZoneScreen
 import java.io.File
 import java.util.Locale
 
-enum class AppScreen { SPLASH, HOME, CALIBRATION, PRACTICE, TEST, REPORT, HISTORY, TRENDS, DISTRACTOR_LAB, PRIVACY, OTHER_APPS, GAMES_GATE, GAMES }
+enum class AppScreen { SPLASH, TODAY, FOCUS, HOME, CALIBRATION, PRACTICE, TEST, REPORT, HISTORY, TRENDS, DISTRACTOR_LAB, PRIVACY, OTHER_APPS, GAMES_GATE, GAMES }
 
 class MainActivity : ComponentActivity() {
 
@@ -105,6 +109,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var profileStorage: ProfileStorage
     private lateinit var gameStats: GameStatsStorage
     private lateinit var ttsHelper: TurkishTtsHelper
+    private lateinit var adhdStorage: AdhdSuiteStorage
+    private lateinit var ambientMixer: AmbientSoundMixer
 
     private var activeScreenForKey: AppScreen = AppScreen.HOME
     private var usedKeyboardInSession = false
@@ -127,6 +133,8 @@ class MainActivity : ComponentActivity() {
         profileStorage = ProfileStorage(this)
         gameStats = GameStatsStorage(this)
         ttsHelper = TurkishTtsHelper(this)
+        adhdStorage = AdhdSuiteStorage(this)
+        ambientMixer = AmbientSoundMixer(this)
         audioEngine.distractorVolume = storage.getDistractorVolume()
         audioEngine.vibrationEnabled = storage.isVibrationEnabled()
 
@@ -162,7 +170,7 @@ class MainActivity : ComponentActivity() {
                 var gameDistractorsEnabled by remember { mutableStateOf(false) }
                 val liveState by sessionEngine.uiState.collectAsState()
 
-                BackHandler(enabled = screen != AppScreen.HOME && screen != AppScreen.SPLASH) {
+                BackHandler(enabled = screen != AppScreen.TODAY && screen != AppScreen.SPLASH) {
                     when (screen) {
                         AppScreen.TEST, AppScreen.PRACTICE -> {
                             if (screen == AppScreen.TEST && focusLockEnabled) {
@@ -193,11 +201,23 @@ class MainActivity : ComponentActivity() {
                         .background(StudioBlack)
                         .safeDrawingPadding(),
                     color = StudioBlack
-               ) {
+                ) {
                     Column(modifier = Modifier.fillMaxSize()) {
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     when (screen) {
-                        AppScreen.SPLASH -> SplashScreen(onFinished = { screen = AppScreen.HOME })
+                        AppScreen.SPLASH -> SplashScreen(onFinished = { screen = AppScreen.TODAY })
+
+                        AppScreen.TODAY -> AdhdTodayScreen(
+                            storage = adhdStorage,
+                            onOpenFocusZone = { screen = AppScreen.FOCUS },
+                            onOpenTest = { screen = AppScreen.HOME }
+                        )
+
+                        AppScreen.FOCUS -> FocusZoneScreen(
+                            mixer = ambientMixer,
+                            adhdStorage = adhdStorage
+                        )
+
                         AppScreen.HOME -> HomeScreen(
                             participantName = participantName,
                             onNameChange = { participantName = it },
@@ -435,11 +455,11 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onSharePdf = {
                                     val pdf = PdfReportGenerator.generatePdf(this@MainActivity, rep)
-                                    shareFile(pdf, "application/pdf", "Odak-CPT v1.0.0 Renkli PDF Raporu")
+                                    shareFile(pdf, "application/pdf", "Odak v2.0.0 Renkli PDF Raporu")
                                 },
                                 onShareCsv = {
                                     val csv = CsvExporter.exportTrialsCsv(this@MainActivity, rep)
-                                    shareFile(csv, "text/csv", "Odak-CPT Ham Veri CSV")
+                                    shareFile(csv, "text/csv", "Odak Ham Veri CSV")
                                 },
                                 onBackHome = { screen = AppScreen.HOME }
                             )
@@ -464,7 +484,7 @@ class MainActivity : ComponentActivity() {
                             },
                             onShareItemPdf = { item ->
                                 val pdf = PdfReportGenerator.generateSummaryPdf(this@MainActivity, item)
-                                shareFile(pdf, "application/pdf", "Odak-CPT v1.0.0 Arşiv Raporu")
+                                shareFile(pdf, "application/pdf", "Odak v2.0.0 Arşiv Raporu")
                             },
                             onBack = { screen = AppScreen.HOME }
                         )
@@ -529,7 +549,7 @@ class MainActivity : ComponentActivity() {
                             },
                             onExportBackup = {
                                 val bak = BackupManager.exportBackupJson(this@MainActivity)
-                                shareFile(bak, "application/json", "Odak-CPT JSON Yedek")
+                                shareFile(bak, "application/json", "Odak JSON Yedek")
                             },
                             onSavePin = { storage.setParentPin(it) },
                             onWipeAll = {
@@ -544,7 +564,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     }
-                    val showBottomNav = screen == AppScreen.HOME || screen == AppScreen.GAMES_GATE || screen == AppScreen.HISTORY || screen == AppScreen.OTHER_APPS
+                    val showBottomNav = screen == AppScreen.TODAY || screen == AppScreen.FOCUS || screen == AppScreen.HOME || screen == AppScreen.GAMES_GATE || screen == AppScreen.HISTORY || screen == AppScreen.OTHER_APPS
                     
                     val upd = pendingUpdate
                     if (upd != null) {
@@ -630,6 +650,7 @@ class MainActivity : ComponentActivity() {
         cameraGazeEngine.stop()
         audioEngine.release()
         ttsHelper.release()
+        ambientMixer.release()
     }
 
     private fun setImmersiveMode(enabled: Boolean) {
@@ -717,7 +738,7 @@ fun StudioHeader(subtitle: String) {
         )
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("SALYASÜMÜKOĞULLARI STUDIO", color = StudioSilver, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
-            Text("ODAK-CPT v5.6", color = StudioWhite, fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp)
+            Text("ODAK v2.0.0", color = StudioWhite, fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp)
             Text(subtitle, color = StudioMuted, fontSize = 11.5.sp)
         }
     }
@@ -968,7 +989,7 @@ fun HomeScreen(
             Checkbox(checked = consentAccepted, onCheckedChange = onConsentChange)
             Spacer(Modifier.width(6.dp))
             Text(
-                "Verilerin yalnızca bu cihazda (KVKK uyumlu, sıfır bulut) saklandığını ve Odak-CPT'nin tek başına tıbbi DEHB tanısı koymadığını onaylıyorum.",
+                "Verilerin yalnızca bu cihazda (KVKK uyumlu, sıfır bulut) saklandığını ve Odak'ın tek başına tıbbi DEHB tanısı koymadığını onaylıyorum.",
                 color = StudioSilver,
                 fontSize = 11.sp
             )
@@ -1277,7 +1298,7 @@ fun LiveTestScreen(
                 )
                 Spacer(Modifier.height(8.dp))
             }
-            Text("SALYASÜMÜKOĞULLARI STUDIO • ODAK-CPT v5.6", color = StudioBorderStrong, fontSize = 9.5.sp, letterSpacing = 1.6.sp)
+            Text("SALYASÜMÜKOĞULLARI STUDIO • ODAK v2.0.0", color = StudioBorderStrong, fontSize = 9.5.sp, letterSpacing = 1.6.sp)
         }
 
         if (confirmExit) {
@@ -1627,7 +1648,7 @@ fun PrivacyScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("TESCİLLİ LİSANS & EULA (TÜM HAKLARI SAKLIDIR)", color = StudioWhite, fontSize = 12.sp, fontWeight = FontWeight.Black)
-                Text("• Odak-CPT yazılımı, kaynak kodu, logosu, ses sentezleri ve arayüzleri Salyasümükoğulları Studio'nun münhasır fikri mülkiyetindedir.", color = StudioSilver, fontSize = 11.5.sp)
+                Text("• Odak yazılımı, kaynak kodu, logosu, ses sentezleri ve arayüzleri Salyasümükoğulları Studio'nun münhasır fikri mülkiyetindedir.", color = StudioSilver, fontSize = 11.5.sp)
                 Text("• Yalnızca kişisel, ticari olmayan eğitim ve kendini takip amaçlı kullanım izni verilir.", color = StudioSilver, fontSize = 11.5.sp)
                 Text("• Yazılı izin olmaksızın kopyalama, yeniden dağıtım, ticari satış, alt lisanslama veya tersine mühendislik (reverse engineering) yasaktır.", color = StudioSilver, fontSize = 11.5.sp)
                 Text("• Uygulanacak hukuk: Türkiye Cumhuriyeti Hukuku. Tam metin depo içindeki LICENSE ve TERMS_OF_USE.md dosyalarındadır.", color = StudioMuted, fontSize = 11.sp)
@@ -1637,7 +1658,7 @@ fun PrivacyScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("TIBBİ TANI & SORUMLULUK REDDİ", color = StudioWhite, fontSize = 12.sp, fontWeight = FontWeight.Black)
-                Text("• Odak-CPT TIBBİ BİR CİHAZ DEĞİLDİR ve DEHB dahil hiçbir tıbbi/psikolojik tanı koymaz veya tedavi etmez.", color = StudioSilver, fontSize = 11.5.sp)
+                Text("• Odak TIBBİ BİR CİHAZ DEĞİLDİR ve DEHB dahil hiçbir tıbbi/psikolojik tanı koymaz veya tedavi etmez.", color = StudioSilver, fontSize = 11.5.sp)
                 Text("• Skorlar, Z-değeri tahminleri ve yaş/cinsiyet referans notları yalnızca bilgilendirme ve gözlem amaçlıdır.", color = StudioSilver, fontSize = 11.5.sp)
                 Text("• Yazılım 'OLDUĞU GİBİ' (AS IS) sunulur. Doğrudan veya dolaylı zararlardan geliştirici sorumlu tutulamaz.", color = StudioSilver, fontSize = 11.5.sp)
                 Text("• Işığa duyarlılık, baş dönmesi veya göz yorgunluğu hissederseniz testi derhal sonlandırın. 18 yaş altı kullanımında ebeveyn gözetimi önerilir.", color = StudioMuted, fontSize = 11.sp)
@@ -1647,10 +1668,10 @@ fun PrivacyScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("MARKA BAĞIMSIZLIĞI & AÇIK KAYNAK BİLDİRİMLERİ", color = StudioWhite, fontSize = 12.sp, fontWeight = FontWeight.Black)
-                Text("• Odak-CPT; MOXO®, Conners CPT® veya başka bir ticari klinik test markasıyla ilişkili değildir.", color = StudioSilver, fontSize = 11.5.sp)
+                Text("• Odak; MOXO®, Conners CPT® veya başka bir ticari klinik test markasıyla ilişkili değildir.", color = StudioSilver, fontSize = 11.5.sp)
                 Text("• AndroidX / Jetpack Compose / Kotlin / Coroutines: Apache License 2.0", color = StudioSilver, fontSize = 11.5.sp)
                 Text("• Google ML Kit Face Detection: Google APIs / ML Kit Terms", color = StudioSilver, fontSize = 11.5.sp)
-                Text("• Sürüm: v1.0.0 • Geliştirici: Salyasümükoğulları Studio (github.com/m4nyax)", color = StudioMuted, fontSize = 11.sp)
+                Text("• Sürüm: v2.0.0 • Geliştirici: Salyasümükoğulları Studio (github.com/m4nyax)", color = StudioMuted, fontSize = 11.sp)
             }
         }
     }

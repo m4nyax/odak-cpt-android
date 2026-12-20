@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Odak-CPT"
+rootProject.name = "Odak"
 include(":app")

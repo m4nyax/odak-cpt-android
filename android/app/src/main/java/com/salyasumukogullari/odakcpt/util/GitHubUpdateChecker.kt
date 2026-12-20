@@ -90,7 +90,7 @@ object GitHubUpdateChecker {
                 connectTimeout = 6000
                 readTimeout = 8000
                 setRequestProperty("Accept", "application/vnd.github+json")
-                setRequestProperty("User-Agent", "Odak-CPT/${BuildConfig.VERSION_NAME} (Android)")
+                setRequestProperty("User-Agent", "Odak/${BuildConfig.VERSION_NAME} (Android)")
             }
             val code = conn.responseCode
             if (code == 404) {
@@ -159,12 +159,12 @@ object GitHubUpdateChecker {
         )
         runCatching {
             val outDir = File(context.cacheDir, "reports").apply { mkdirs() }
-            val outFile = File(outDir, "Odak-CPT-${info.versionTag}.apk")
+            val outFile = File(outDir, "Odak-${info.versionTag}.apk")
             val conn = (URL(url).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = true
                 connectTimeout = 10000
                 readTimeout = 30000
-                setRequestProperty("User-Agent", "Odak-CPT/${BuildConfig.VERSION_NAME} (Android)")
+                setRequestProperty("User-Agent", "Odak/${BuildConfig.VERSION_NAME} (Android)")
             }
             val total = conn.contentLengthLong
             val md = MessageDigest.getInstance("SHA-256")
