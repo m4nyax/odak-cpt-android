@@ -74,7 +74,7 @@ jobs:
       - name: Portable ZIP arsivle
         shell: pwsh
         run: |
-          Compress-Archive -Path "build/compose/binaries/main/app/Odak-CPT/*" -DestinationPath "../Odak-CPT-v1.0.0-Windows-Portable.zip" -Force
+          Compress-Archive -Path "build/compose/binaries/main/app/Odak/*" -DestinationPath "../Odak-v2.0.0-Windows-Portable.zip" -Force
 
       - name: Windows EXE yukle
         uses: actions/upload-artifact@v4
