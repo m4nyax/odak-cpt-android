@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,14 +31,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberTrayState
 import androidx.compose.ui.window.rememberWindowState
 import kotlinx.coroutines.launch
 import java.awt.Desktop
 import java.awt.Dimension
+import java.awt.Toolkit
+import java.awt.datatransfer.StringSelection
+import java.awt.event.WindowAdapter
+import java.awt.event.WindowEvent
 import java.net.URI
 
 fun main() = application {
@@ -45,11 +52,13 @@ fun main() = application {
         size = DpSize(1280.dp, 820.dp),
         position = WindowPosition.Aligned(Alignment.Center)
     )
+    val trayState = rememberTrayState()
     val audioEngine = remember { DesktopAudioEngine() }
     val ambientMixer = remember { DesktopAmbientMixer() }
     var settings by remember { mutableStateOf(DesktopStorage.loadSettings()) }
     audioEngine.volume = settings.distractorVolume
 
+    var windowVisible by remember { mutableStateOf(true) }
     var screen by remember { mutableStateOf(DesktopScreen.SPLASH) }
     var records by remember { mutableStateOf(DesktopStorage.listRecords()) }
     var savedProfiles by remember { mutableStateOf(DesktopStorage.listProfiles()) }
@@ -64,7 +73,14 @@ fun main() = application {
     var consentAccepted by remember { mutableStateOf(false) }
     var preContext by remember { mutableStateOf(DesktopPreContext()) }
     var selectedTarget by remember {
-        mutableStateOf(DesktopProtocolGenerator.pickNextTargetSymbol(settings.lastTargetSymbolName))
+        mutableStateOf(
+            if (settings.lockTargetSymbol && settings.lastTargetSymbolName.isNotBlank()) {
+                DesktopStimulus.entries.firstOrNull { it.name == settings.lastTargetSymbolName }
+                    ?: DesktopProtocolGenerator.pickNextTargetSymbol()
+            } else {
+                DesktopProtocolGenerator.pickNextTargetSymbol(settings.lastTargetSymbolName)
+            }
+        )
     }
     var customPracticeAudio by remember { mutableStateOf<List<DesktopAudio>>(emptyList()) }
     var practiceReturnScreen by remember { mutableStateOf(DesktopScreen.CALIBRATION) }
@@ -74,21 +90,57 @@ fun main() = application {
     var pendingUpdate by remember { mutableStateOf<DesktopReleaseInfo?>(null) }
     var showQuickDump by remember { mutableStateOf(false) }
 
-    // Hardware key trigger callback for millisecond-precision Space / Enter d-CPT input
+    // Hardware key & focus-loss callbacks for millisecond-precision d-CPT measurement
     var onTestKeyPress by remember { mutableStateOf<((Long) -> Unit)?>(null) }
+    var onWrongKeyPress by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var onFocusLost by remember { mutableStateOf<(() -> Unit)?>(null) }
     val scope = rememberCoroutineScope()
 
     val iconPainter = remember {
         runCatching {
-            val s = DesktopAudioEngine::class.java.getResourceAsStream("/images/studio_logo.png")
+            val s = DesktopAudioEngine::class.java.getResourceAsStream("/images/odak_app_icon.png")
+                ?: DesktopAudioEngine::class.java.getResourceAsStream("/images/studio_logo.png")
             if (s != null) BitmapPainter(loadImageBitmap(s)) else null
         }.getOrNull()
     }
 
+    // Native Windows System Tray (keeps ambient audio running quietly in background!)
+    if (iconPainter != null) {
+        Tray(
+            state = trayState,
+            icon = iconPainter,
+            tooltip = "Odak v$APP_VERSION — SAYIN STUDIO",
+            onAction = { windowVisible = true },
+            menu = {
+                Item("Odak Penceresini Göster") { windowVisible = true }
+                Item("Hızlı Akıl Boşaltma (Ctrl+B)") {
+                    windowVisible = true
+                    if (screen != DesktopScreen.TEST && screen != DesktopScreen.PRACTICE) {
+                        showQuickDump = true
+                    }
+                }
+                Item("Ortam Seslerini Sustur") {
+                    ambientMixer.stopAll()
+                    ambientActive = false
+                }
+                Separator()
+                Item("Çıkış") {
+                    ambientMixer.release()
+                    exitApplication()
+                }
+            }
+        )
+    }
+
     Window(
+        visible = windowVisible,
         onCloseRequest = {
-            ambientMixer.release()
-            exitApplication()
+            if (settings.minimizeToTray && iconPainter != null && screen != DesktopScreen.TEST) {
+                windowVisible = false
+            } else {
+                ambientMixer.release()
+                exitApplication()
+            }
         },
         title = "Odak v$APP_VERSION — SAYIN STUDIO",
         state = windowState,
@@ -117,6 +169,11 @@ fun main() = application {
                             true
                         } else false
                     }
+                    screen == DesktopScreen.TEST && ev.key != Key.Escape -> {
+                        // MOXO standard: wrong-key presses outside Space/Enter count toward motor hyperactivity
+                        onWrongKeyPress?.invoke()
+                        false
+                    }
                     else -> false
                 }
             } else false
@@ -126,6 +183,19 @@ fun main() = application {
             window.minimumSize = Dimension(1024, 680)
             val res = DesktopUpdateChecker.check(skippedTag = settings.skippedVersionTag)
             res.onSuccess { if (it != null) pendingUpdate = it }
+        }
+
+        // Alt+Tab / Window Focus-Loss EVI Validity Tracker during active d-CPT Test
+        DisposableEffect(window) {
+            val listener = object : WindowAdapter() {
+                override fun windowLostFocus(e: WindowEvent?) {
+                    if (screen == DesktopScreen.TEST) {
+                        onFocusLost?.invoke()
+                    }
+                }
+            }
+            window.addWindowFocusListener(listener)
+            onDispose { window.removeWindowFocusListener(listener) }
         }
 
         MaterialTheme(colorScheme = DesktopVoltColorScheme) {
@@ -161,6 +231,7 @@ fun main() = application {
 
                             DesktopScreen.FOCUS -> DesktopFocusZoneScreen(
                                 mixer = ambientMixer,
+                                onPlayChime = { audioEngine.playCompletionChime() },
                                 onAmbientStateChanged = { ambientActive = it }
                             )
 
@@ -237,6 +308,11 @@ fun main() = application {
                                     settings = settings.copy(focusLock = en)
                                     DesktopStorage.saveSettings(settings)
                                 },
+                                lockTargetSymbol = settings.lockTargetSymbol,
+                                onToggleLockTarget = { locked ->
+                                    settings = settings.copy(lockTargetSymbol = locked)
+                                    DesktopStorage.saveSettings(settings)
+                                },
                                 onTestSound = { audioEngine.playAgeMatchedRandom(selectedForm.isChildPack) },
                                 onStartPractice = {
                                     customPracticeAudio = emptyList()
@@ -289,20 +365,24 @@ fun main() = application {
                                 previousRecords = records,
                                 audioEngine = audioEngine,
                                 registerKeyHandler = { onTestKeyPress = it },
+                                registerWrongKeyHandler = { onWrongKeyPress = it },
+                                registerFocusLossHandler = { onFocusLost = it },
                                 onCancel = {
-                                    onTestKeyPress = null
+                                    onTestKeyPress = null; onWrongKeyPress = null; onFocusLost = null
                                     windowState.placement = WindowPlacement.Floating
                                     screen = DesktopScreen.CALIBRATION
                                 },
                                 onFinishPractice = {},
                                 onFinishReal = { report ->
-                                    onTestKeyPress = null
+                                    onTestKeyPress = null; onWrongKeyPress = null; onFocusLost = null
                                     windowState.placement = WindowPlacement.Floating
                                     val archiveRec = DesktopCptScoringEngine.toArchiveRecord(report)
                                     DesktopStorage.saveRecord(archiveRec)
                                     records = DesktopStorage.listRecords()
                                     lastReport = report
-                                    selectedTarget = DesktopProtocolGenerator.pickNextTargetSymbol(report.targetSymbol.name)
+                                    if (!settings.lockTargetSymbol) {
+                                        selectedTarget = DesktopProtocolGenerator.pickNextTargetSymbol(report.targetSymbol.name)
+                                    }
                                     screen = DesktopScreen.REPORT
                                 }
                             )
@@ -320,6 +400,11 @@ fun main() = application {
                                         onSaveCsv = {
                                             val f = DesktopCsvExporter.saveTrialsCsvDialog(rep)
                                             statusMessage = if (f != null) "CSV kaydedildi: ${f.name}" else "CSV kaydetme iptal edildi."
+                                        },
+                                        onCopySummary = {
+                                            val txt = DesktopCptScoringEngine.buildShortSummaryText(rep)
+                                            Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(txt), null)
+                                            statusMessage = "5 satırlık özet panoya kopyalandı."
                                         },
                                         onBack = { statusMessage = ""; screen = DesktopScreen.HOME }
                                     )
@@ -381,9 +466,14 @@ fun main() = application {
                             DesktopScreen.PRIVACY -> DesktopPrivacyScreen(
                                 hasPin = hasPin,
                                 largeTextMode = settings.largeTextMode,
+                                minimizeToTray = settings.minimizeToTray,
                                 statusMessage = statusMessage,
                                 onToggleLargeText = { en ->
                                     settings = settings.copy(largeTextMode = en)
+                                    DesktopStorage.saveSettings(settings)
+                                },
+                                onToggleMinimizeToTray = { en ->
+                                    settings = settings.copy(minimizeToTray = en)
                                     DesktopStorage.saveSettings(settings)
                                 },
                                 onSavePin = { pin ->
@@ -393,7 +483,7 @@ fun main() = application {
                                 },
                                 onExportBackup = {
                                     val f = DesktopStorage.exportBackupDialog()
-                                    statusMessage = if (f != null) "JSON yedek kaydedildi: ${f.name}" else "Yedekleme iptal edildi."
+                                    statusMessage = if (f != null) "Evrensel JSON yedek kaydedildi: ${f.name}" else "Yedekleme iptal edildi."
                                 },
                                 onImportBackup = {
                                     val ok = DesktopStorage.importBackupDialog()
@@ -402,7 +492,7 @@ fun main() = application {
                                         savedProfiles = DesktopStorage.listProfiles()
                                         settings = DesktopStorage.loadSettings()
                                         hasPin = DesktopStorage.hasParentPin()
-                                        statusMessage = "Yedek başarıyla geri yüklendi."
+                                        statusMessage = "Android/PC yedeği başarıyla geri yüklendi."
                                     } else {
                                         statusMessage = "Geçerli yedek dosyası seçilmedi."
                                     }

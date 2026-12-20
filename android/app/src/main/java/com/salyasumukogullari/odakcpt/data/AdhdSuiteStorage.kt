@@ -110,6 +110,48 @@ class AdhdSuiteStorage(context: Context) {
         return count.coerceAtMost(7)
     }
 
+    fun getAllCheckIns(): Map<String, DailyCheckIn> {
+        val map = loadRoot().optJSONObject("checkins") ?: return emptyMap()
+        val out = mutableMapOf<String, DailyCheckIn>()
+        val keys = map.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            val o = map.optJSONObject(k) ?: continue
+            out[k] = DailyCheckIn(
+                dateKey = k,
+                sleepHours = o.optDouble("sleep", 7.0).toFloat(),
+                caffeineCups = o.optInt("caffeine", 1),
+                stressLevel = o.optInt("stress", 2),
+                energyLevel = o.optInt("energy", 3)
+            )
+        }
+        return out
+    }
+
+    fun addFocusMinutes(minutes: Int) {
+        if (minutes <= 0) return
+        val root = loadRoot()
+        val map = root.optJSONObject("focusMinutesByDay") ?: JSONObject()
+        val today = todayKey()
+        map.put(today, map.optInt(today, 0) + minutes)
+        root.put("focusMinutesByDay", map)
+        saveRoot(root)
+        markFocusDayCompleted()
+    }
+
+    fun getWeeklyFocusMinutes(): Int {
+        val map = loadRoot().optJSONObject("focusMinutesByDay") ?: return 0
+        val now = System.currentTimeMillis()
+        var total = 0
+        val keys = map.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            val d = runCatching { dayFmt.parse(k) }.getOrNull() ?: continue
+            if (now - d.time <= 7L * 24L * 3600L * 1000L) total += map.optInt(k, 0)
+        }
+        return total
+    }
+
     fun listBrainDumps(): List<BrainDumpItem> {
         val root = loadRoot()
         val arr = root.optJSONArray("brainDump") ?: return emptyList()

@@ -59,26 +59,50 @@ import java.util.Locale
 @Composable
 fun FocusZoneScreen(
     mixer: AmbientSoundMixer,
-    adhdStorage: AdhdSuiteStorage
+    adhdStorage: AdhdSuiteStorage,
+    onPlayChime: () -> Unit = {}
 ) {
     var totalSeconds by remember { mutableIntStateOf(25 * 60) }
     var remainingSeconds by remember { mutableIntStateOf(25 * 60) }
     var running by remember { mutableStateOf(false) }
     var breathingMode by remember { mutableStateOf(false) }
+    var pomodoroAuto by remember { mutableStateOf(false) }
+    var pomodoroRound by remember { mutableIntStateOf(1) }
+    var isBreakPhase by remember { mutableStateOf(false) }
+    var weeklyMinutes by remember { mutableIntStateOf(adhdStorage.getWeeklyFocusMinutes()) }
 
     var brownVol by remember { mutableFloatStateOf(mixer.getVolume(AmbientChannel.BROWN_NOISE)) }
     var pinkVol by remember { mutableFloatStateOf(mixer.getVolume(AmbientChannel.PINK_NOISE)) }
     var whiteVol by remember { mutableFloatStateOf(mixer.getVolume(AmbientChannel.WHITE_NOISE)) }
     var rainVol by remember { mutableFloatStateOf(mixer.getVolume(AmbientChannel.SOFT_RAIN)) }
 
-    LaunchedEffect(running) {
+    LaunchedEffect(running, isBreakPhase, pomodoroRound) {
         while (running && remainingSeconds > 0) {
             delay(1000L)
             remainingSeconds--
         }
         if (running && remainingSeconds == 0) {
-            running = false
-            adhdStorage.markFocusDayCompleted()
+            onPlayChime()
+            if (!isBreakPhase) {
+                val minsEarned = (totalSeconds / 60).coerceAtLeast(1)
+                adhdStorage.addFocusMinutes(minsEarned)
+                weeklyMinutes = adhdStorage.getWeeklyFocusMinutes()
+            }
+            if (pomodoroAuto) {
+                if (!isBreakPhase) {
+                    isBreakPhase = true
+                    val breakMin = if (pomodoroRound % 4 == 0) 15 else 5
+                    totalSeconds = breakMin * 60
+                    remainingSeconds = breakMin * 60
+                } else {
+                    isBreakPhase = false
+                    pomodoroRound = (pomodoroRound % 4) + 1
+                    totalSeconds = 25 * 60
+                    remainingSeconds = 25 * 60
+                }
+            } else {
+                running = false
+            }
         }
     }
 
@@ -147,7 +171,28 @@ fun FocusZoneScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
             } else {
-                OdakSectionLabel("GÖRSEL ZAMANLAYICI", trailing = if (running) "ÇALIŞIYOR" else "HAZIR")
+                val phaseBadge = when {
+                    pomodoroAuto && isBreakPhase -> "MOLA • TUR $pomodoroRound/4"
+                    pomodoroAuto -> "POMODORO • TUR $pomodoroRound/4"
+                    running -> "ÇALIŞIYOR"
+                    else -> "BU HAFTA $weeklyMinutes DK"
+                }
+                OdakSectionLabel("GÖRSEL ZAMANLAYICI", trailing = phaseBadge)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Otomatik Pomodoro (25/5/15 dk)", color = StudioSilver, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                    OdakPillChip(
+                        label = if (pomodoroAuto) "Açık" else "Kapalı",
+                        selected = pomodoroAuto,
+                        onClick = {
+                            pomodoroAuto = !pomodoroAuto
+                            isBreakPhase = false
+                            pomodoroRound = 1
+                            if (pomodoroAuto) {
+                                running = false; totalSeconds = 25 * 60; remainingSeconds = 25 * 60
+                            }
+                        }
+                    )
+                }
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Box(modifier = Modifier.size(204.dp), contentAlignment = Alignment.Center) {
                         Canvas(modifier = Modifier.fillMaxSize()) {

@@ -223,54 +223,62 @@ fun StudioBottomNavBarV1(
         AppScreen.HISTORY to "Arşiv",
         AppScreen.OTHER_APPS to "Stüdyo"
     )
-    Row(
+    androidx.compose.foundation.layout.Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(StudioObsidian)
-            .border(width = 1.dp, color = StudioBorder)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .background(StudioBlack)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
-        items.forEach { (target, label) ->
-            val selected = currentScreen == target ||
-                (target == AppScreen.HOME && (currentScreen == AppScreen.GAMES_GATE || currentScreen == AppScreen.DISTRACTOR_LAB)) ||
-                (target == AppScreen.HISTORY && currentScreen == AppScreen.TRENDS)
-            val scale by animateFloatAsState(
-                targetValue = if (selected) 1.06f else 1f,
-                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                label = "nav_scale_$label"
-            )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(13.dp))
-                    .background(if (selected) VoltLemon else Color.Transparent)
-                    .clickable(
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() }
-                    ) { onSelect(target) }
-                    .padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                NavVectorIcon(
-                    screen = target,
-                    tint = if (selected) StudioBlack else StudioMuted,
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(StudioObsidian)
+                .border(width = 1.dp, color = Color.White.copy(alpha = 0.12f), shape = androidx.compose.foundation.shape.CircleShape)
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items.forEach { (target, label) ->
+                val selected = currentScreen == target ||
+                    (target == AppScreen.HOME && (currentScreen == AppScreen.GAMES_GATE || currentScreen == AppScreen.DISTRACTOR_LAB)) ||
+                    (target == AppScreen.HISTORY && currentScreen == AppScreen.TRENDS)
+                val scale by animateFloatAsState(
+                    targetValue = if (selected) 1.06f else 1f,
+                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    label = "nav_scale_$label"
+                )
+                Column(
                     modifier = Modifier
-                        .size(20.dp)
-                        .graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                        }
-                )
-                Text(
-                    text = label,
-                    color = if (selected) StudioBlack else StudioSilver,
-                    fontSize = 10.sp,
-                    fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold,
-                    letterSpacing = 0.2.sp
-                )
+                        .weight(1f)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(if (selected) VoltLemon else Color.Transparent)
+                        .clickable(
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() }
+                        ) { onSelect(target) }
+                        .padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    NavVectorIcon(
+                        screen = target,
+                        tint = if (selected) StudioBlack else StudioMuted,
+                        modifier = Modifier
+                            .size(19.dp)
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                            }
+                    )
+                    Text(
+                        text = label,
+                        color = if (selected) StudioBlack else StudioSilver,
+                        fontSize = 9.5.sp,
+                        fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold,
+                        letterSpacing = 0.2.sp
+                    )
+                }
             }
         }
     }

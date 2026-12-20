@@ -4,10 +4,24 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="4.5"
-        android:pathData="M54,24A30,30 0 1,0 54,84A30,30 0 1,0 54,24Z" />
-    <path android:fillColor="#00000000" android:strokeColor="#A1A1AA" android:strokeWidth="2.5"
-        android:pathData="M54,36A18,18 0 1,0 54,72A18,18 0 1,0 54,36Z" />
+    <!-- Outer 4 precision white aperture arcs -->
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="3.2" android:strokeLineCap="round"
+        android:pathData="M61,27.8 A27,27 0 0,1 80.2,47" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="3.2" android:strokeLineCap="round"
+        android:pathData="M80.2,61 A27,27 0 0,1 61,80.2" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="3.2" android:strokeLineCap="round"
+        android:pathData="M47,80.2 A27,27 0 0,1 27.8,61" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="3.2" android:strokeLineCap="round"
+        android:pathData="M27.8,47 A27,27 0 0,1 47,27.8" />
+    <!-- Subtle inner ring -->
+    <path android:fillColor="#00000000" android:strokeColor="#55FFFFFF" android:strokeWidth="1.2"
+        android:pathData="M54,37.5 A16.5,16.5 0 1,0 54,70.5 A16.5,16.5 0 1,0 54,37.5 Z" />
+    <!-- 4 Volt Lemon cardinal lock ticks -->
+    <path android:fillColor="#00000000" android:strokeColor="#D4FF00" android:strokeWidth="2.6" android:strokeLineCap="round"
+        android:pathData="M54,23.5 L54,39.5 M54,68.5 L54,84.5 M23.5,54 L39.5,54 M68.5,54 L84.5,54" />
+    <!-- Center Volt Lemon focus diamond + white glint -->
+    <path android:fillColor="#D4FF00"
+        android:pathData="M54,45.5 L61.5,54 L54,62.5 L46.5,54 Z" />
     <path android:fillColor="#FFFFFF"
-        android:pathData="M54,47A7,7 0 1,0 54,61A7,7 0 1,0 54,47Z" />
+        android:pathData="M54,52.2 A1.8,1.8 0 1,0 54,55.8 A1.8,1.8 0 1,0 54,52.2 Z" />
 </vector>

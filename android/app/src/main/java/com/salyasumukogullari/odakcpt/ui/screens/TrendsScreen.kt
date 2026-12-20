@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.salyasumukogullari.odakcpt.data.DailyCheckIn
 import com.salyasumukogullari.odakcpt.data.SavedSessionItem
 import com.salyasumukogullari.odakcpt.ui.components.OdakCard
 import com.salyasumukogullari.odakcpt.ui.components.OdakPillChip
@@ -40,6 +41,7 @@ private val TrendCyan = Color(0xFF38BDF8)
 @Composable
 fun TrendsScreen(
     items: List<SavedSessionItem>,
+    checkIns: Map<String, DailyCheckIn> = emptyMap(),
     onBack: () -> Unit
 ) {
     var rangeFilter by remember { mutableIntStateOf(2) }
@@ -148,6 +150,56 @@ fun TrendsScreen(
                         )
                     }
                 }
+            }
+        }
+
+        // Uyku / Kafein / Stres ↔ d-CPT Korelasyon İçgörüleri (%100 Çevrimdışı)
+        val dayKeyFmt = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
+        val paired = remember(items, checkIns) {
+            items.mapNotNull { s ->
+                val ci = checkIns[dayKeyFmt.format(Date(s.timestampEpochMs))]
+                if (ci != null) s to ci else null
+            }
+        }
+        OdakCard(highlighted = paired.size >= 2, padding = 16.dp, spacing = 8.dp) {
+            OdakSectionLabel("YAŞAM & PERFORMANS KORELASYONU", trailing = "${paired.size} EŞLEŞME")
+            if (paired.size < 2) {
+                Text(
+                    "Bugün sekmesinde uyku, kafein ve stres durumunu kaydedip farklı günlerde test yaptıkça kişisel odak içgörülerin burada otomatik hesaplanır.",
+                    color = StudioSilver,
+                    fontSize = 11.5.sp
+                )
+            } else {
+                val goodSleep = paired.filter { it.second.sleepHours >= 7f }
+                val lowSleep = paired.filter { it.second.sleepHours < 7f }
+                if (goodSleep.isNotEmpty() && lowSleep.isNotEmpty()) {
+                    val attDiff = goodSleep.map { it.first.attention }.average() - lowSleep.map { it.first.attention }.average()
+                    val rtDiff = lowSleep.map { it.first.meanRtMs }.average() - goodSleep.map { it.first.meanRtMs }.average()
+                    Text(
+                        "• Uyku (≥7 sa vs <7 sa): Dikkat ${String.format(Locale.US, "%+.1f", attDiff)} puan, Tepki Hızı ${String.format(Locale.US, "%+.0f", rtDiff)} ms fark.",
+                        color = StudioWhite,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                val lowStress = paired.filter { it.second.stressLevel <= 2 }
+                val highStress = paired.filter { it.second.stressLevel >= 3 }
+                if (lowStress.isNotEmpty() && highStress.isNotEmpty()) {
+                    val impDiff = lowStress.map { it.first.impulsivity }.average() - highStress.map { it.first.impulsivity }.average()
+                    Text(
+                        "• Düşük Stres (1–2) Günlerinde: Dürtü kontrolü ${String.format(Locale.US, "%+.1f", impDiff)} puan farklı.",
+                        color = StudioSilver,
+                        fontSize = 11.5.sp
+                    )
+                }
+                val avgSleep = paired.map { it.second.sleepHours }.average()
+                val avgCaf = paired.map { it.second.caffeineCups }.average()
+                Text(
+                    "• Eşleşen Gün Ortalaması: ${String.format(Locale.US, "%.1f", avgSleep)} sa uyku • ${String.format(Locale.US, "%.1f", avgCaf)} fincan kafein.",
+                    color = VoltLemon,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
 

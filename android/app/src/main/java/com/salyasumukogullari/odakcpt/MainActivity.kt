@@ -114,11 +114,23 @@ class MainActivity : ComponentActivity() {
     private var usedKeyboardInSession = false
     private var usedTouchInSession = false
     private var cameraPermissionCallback: ((Boolean) -> Unit)? = null
+    private var backupImportCallback: ((Boolean) -> Unit)? = null
 
     private val cameraPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         cameraPermissionCallback?.invoke(granted)
+    }
+
+    private val importBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val ok = runCatching {
+            val txt = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: return@runCatching false
+            BackupManager.importBackupJson(this, txt)
+        }.getOrDefault(false)
+        backupImportCallback?.invoke(ok)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -165,6 +177,7 @@ class MainActivity : ComponentActivity() {
                 var ttsEnabled by remember { mutableStateOf(storage.isTtsEnabled()) }
                 var largeTextMode by remember { mutableStateOf(storage.isLargeTextMode()) }
                 var focusLockEnabled by remember { mutableStateOf(storage.isFocusLockEnabled()) }
+                var targetLocked by remember { mutableStateOf(storage.isTargetLocked()) }
                 var gameDistractorsEnabled by remember { mutableStateOf(false) }
                 val liveState by sessionEngine.uiState.collectAsState()
 
@@ -213,7 +226,8 @@ class MainActivity : ComponentActivity() {
 
                                 AppScreen.FOCUS -> FocusZoneScreen(
                                     mixer = ambientMixer,
-                                    adhdStorage = adhdStorage
+                                    adhdStorage = adhdStorage,
+                                    onPlayChime = { audioEngine.playCompletionChime() }
                                 )
 
                                 AppScreen.HOME -> HomeScreen(
@@ -319,6 +333,11 @@ class MainActivity : ComponentActivity() {
                                         focusLockEnabled = en
                                         storage.setFocusLockEnabled(en)
                                     },
+                                    targetLocked = targetLocked,
+                                    onToggleTargetLock = { locked ->
+                                        targetLocked = locked
+                                        storage.setTargetLocked(locked)
+                                    },
                                     onTestSound = { audioEngine.playAgeMatchedRandom(selectedForm.isChildPack) },
                                     onStartPractice = {
                                         if (ttsEnabled) {
@@ -398,13 +417,17 @@ class MainActivity : ComponentActivity() {
                                                 preContext = preContext,
                                                 deviceMeta = meta,
                                                 sensorSummary = sensorSum,
-                                                previousSessions = prev
+                                                previousSessions = prev,
+                                                wrongKeyPresses = sessionEngine.getWrongKeyCount(),
+                                                focusLossEvents = sessionEngine.getFocusLossCount()
                                             )
                                             storage.saveSummary(report)
                                             adhdStorage.markFocusDayCompleted()
                                             historyItems = storage.listSummaries()
                                             currentReport = report
-                                            currentTargetSymbol = CptProtocolGenerator.pickNextTargetSymbol(testTargetSymbol.name)
+                                            if (!targetLocked) {
+                                                currentTargetSymbol = CptProtocolGenerator.pickNextTargetSymbol(testTargetSymbol.name)
+                                            }
                                             screen = AppScreen.REPORT
                                         }
                                     },
@@ -454,6 +477,11 @@ class MainActivity : ComponentActivity() {
                                             val csv = CsvExporter.exportTrialsCsv(this@MainActivity, rep)
                                             shareFile(csv, "text/csv", "Odak Ham Veri CSV")
                                         },
+                                        onCopySummary = {
+                                            val cb = getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                                            cb?.setPrimaryClip(android.content.ClipData.newPlainText("Odak Özet", CptScoringEngine.buildShortSummaryText(rep)))
+                                            Toast.makeText(this@MainActivity, "5 satırlık özet panoya kopyalandı.", Toast.LENGTH_SHORT).show()
+                                        },
                                         onBackHome = { screen = AppScreen.HOME }
                                     )
                                 }
@@ -484,6 +512,7 @@ class MainActivity : ComponentActivity() {
 
                                 AppScreen.TRENDS -> TrendsScreen(
                                     items = historyItems,
+                                    checkIns = adhdStorage.getAllCheckIns(),
                                     onBack = { screen = AppScreen.HISTORY }
                                 )
 
@@ -543,7 +572,19 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onExportBackup = {
                                         val bak = BackupManager.exportBackupJson(this@MainActivity)
-                                        shareFile(bak, "application/json", "Odak JSON Yedek")
+                                        shareFile(bak, "application/json", "Odak Evrensel JSON Yedek (Android/PC)")
+                                    },
+                                    onImportBackup = {
+                                        backupImportCallback = { ok ->
+                                            if (ok) {
+                                                historyItems = storage.listSummaries()
+                                                savedProfiles = profileStorage.listProfiles()
+                                                Toast.makeText(this@MainActivity, "Android/PC yedeği başarıyla geri yüklendi!", Toast.LENGTH_LONG).show()
+                                            } else {
+                                                Toast.makeText(this@MainActivity, "Geçerli bir Odak yedeği seçilemedi.", Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+                                        importBackupLauncher.launch(arrayOf("application/json", "*/*"))
                                     },
                                     onSavePin = { storage.setParentPin(it) },
                                     onWipeAll = {
@@ -707,12 +748,27 @@ class MainActivity : ComponentActivity() {
         } catch (e: Exception) { AppLog.w("MainActivity", "İşlem uyarısı", e) }
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus && activeScreenForKey == AppScreen.TEST) {
+            sessionEngine.registerFocusLoss()
+        }
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_SPACE && (activeScreenForKey == AppScreen.TEST || activeScreenForKey == AppScreen.PRACTICE)) {
             usedKeyboardInSession = true
             val ts = event?.eventTime ?: SystemClock.uptimeMillis()
             sessionEngine.registerResponse(ts, fromKeyboard = true, isPractice = activeScreenForKey == AppScreen.PRACTICE)
             return true
+        }
+        if (activeScreenForKey == AppScreen.TEST &&
+            keyCode != KeyEvent.KEYCODE_BACK &&
+            keyCode != KeyEvent.KEYCODE_VOLUME_UP &&
+            keyCode != KeyEvent.KEYCODE_VOLUME_DOWN &&
+            keyCode != KeyEvent.KEYCODE_VOLUME_MUTE
+        ) {
+            sessionEngine.registerWrongKey()
         }
         return super.onKeyDown(keyCode, event)
     }
@@ -1018,6 +1074,8 @@ fun CalibrationScreen(
     onToggleTts: (Boolean) -> Unit = {},
     focusLockEnabled: Boolean = false,
     onToggleFocusLock: (Boolean) -> Unit = {},
+    targetLocked: Boolean = false,
+    onToggleTargetLock: (Boolean) -> Unit = {},
     onTestSound: () -> Unit,
     onStartPractice: () -> Unit,
     onStartRealTest: () -> Unit,
@@ -1105,6 +1163,10 @@ fun CalibrationScreen(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Odak Kilidi (Yanlış Çıkışı Önle)", color = StudioSilver, fontSize = 12.sp)
                 Switch(checked = focusLockEnabled, onCheckedChange = onToggleFocusLock, colors = odakSwitchColors())
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Hedefi Sabitle (Karşılaştırma Modu)", color = StudioSilver, fontSize = 12.sp)
+                Switch(checked = targetLocked, onCheckedChange = onToggleTargetLock, colors = odakSwitchColors())
             }
         }
 
@@ -1347,6 +1409,7 @@ fun ReportScreen(
     onDownloadPdf: () -> Unit,
     onSharePdf: () -> Unit,
     onShareCsv: () -> Unit,
+    onCopySummary: () -> Unit = {},
     onBackHome: () -> Unit
 ) {
     Column(
@@ -1411,6 +1474,7 @@ fun ReportScreen(
             OdakSecondaryButton("PDF Paylaş", onClick = onSharePdf, modifier = Modifier.weight(1f), height = 46.dp)
             OdakSecondaryButton("CSV Ham Veri", accent = true, onClick = onShareCsv, modifier = Modifier.weight(1f), height = 46.dp)
         }
+        OdakSecondaryButton("5 Satırlık Özeti Kopyala", onClick = onCopySummary, modifier = Modifier.fillMaxWidth(), height = 44.dp)
         TextButton(onClick = onBackHome, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Test Merkezine Dön", color = StudioMuted) }
     }
 }
@@ -1493,6 +1557,7 @@ fun PrivacyScreen(
     largeTextMode: Boolean = false,
     onToggleLargeText: (Boolean) -> Unit = {},
     onExportBackup: () -> Unit = {},
+    onImportBackup: () -> Unit = {},
     onSavePin: (String?) -> Unit,
     onWipeAll: () -> Unit,
     onBack: () -> Unit
@@ -1553,7 +1618,10 @@ fun PrivacyScreen(
                     Text("Büyük Yazı / Erişilebilirlik Modu", color = StudioSilver, fontSize = 12.sp)
                     Switch(checked = largeTextMode, onCheckedChange = onToggleLargeText, colors = odakSwitchColors())
                 }
-                OdakSecondaryButton("YEDEK DIŞA AKTAR (.JSON)", accent = true, onClick = onExportBackup, modifier = Modifier.fillMaxWidth(), height = 46.dp)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OdakSecondaryButton("Evrensel Yedek Al", accent = true, onClick = onExportBackup, modifier = Modifier.weight(1f), height = 46.dp)
+                    OdakSecondaryButton("PC/Android İçe Aktar", onClick = onImportBackup, modifier = Modifier.weight(1f), height = 46.dp)
+                }
                 OutlinedButton(
                     onClick = { onWipeAll(); wipedMsg = true },
                     modifier = Modifier.fillMaxWidth().height(48.dp),

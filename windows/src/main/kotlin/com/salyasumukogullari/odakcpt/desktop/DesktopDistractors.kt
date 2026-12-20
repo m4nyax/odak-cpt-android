@@ -26,11 +26,13 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
@@ -80,7 +82,14 @@ fun DesktopVisualDistractorLayer(distractors: List<ActiveDesktopVisualDistractor
         ) {
             val w = size.width
             val h = size.height
+            // Periferik Güvenli Bölge (Center Stimulus Safe-Zone Mask): Çeldiriciler asla merkez kartı kapatmaz!
+            val safeHalf = (minOf(w, h) * 0.24f).coerceIn(120f, 195f)
+            val safeL = w / 2f - safeHalf
+            val safeT = h / 2f - safeHalf
+            val safeR = w / 2f + safeHalf
+            val safeB = h / 2f + safeHalf
 
+            clipRect(left = safeL, top = safeT, right = safeR, bottom = safeB, clipOp = ClipOp.Difference) {
             distractors.forEach { d ->
                 val p = ((frameTimeMs - d.startEpochMs).toFloat() / d.durationMs.coerceAtLeast(300L)).coerceIn(0f, 1f)
                 val enterT = (p / 0.14f).coerceIn(0f, 1f)
@@ -498,6 +507,7 @@ fun DesktopVisualDistractorLayer(distractors: List<ActiveDesktopVisualDistractor
 
                     DesktopVisualDistractor.FAKE_NOTIFICATION -> Unit
                 }
+            }
             }
         }
 

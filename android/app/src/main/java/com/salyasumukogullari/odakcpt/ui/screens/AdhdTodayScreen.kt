@@ -65,6 +65,7 @@ fun AdhdTodayScreen(
     var checkInSaved by remember { mutableStateOf(false) }
 
     val weeklyCount = remember(refreshKey) { storage.getWeeklyFocusCount() }
+    val weeklyMinutes = remember(refreshKey) { storage.getWeeklyFocusMinutes() }
     val dumps = remember(refreshKey) { storage.listBrainDumps() }
     val tasks = remember(refreshKey) { storage.listTasks() }
 
@@ -96,7 +97,7 @@ fun AdhdTodayScreen(
 
         // Weekly Rhythm Bar
         OdakCard(padding = 14.dp, spacing = 10.dp) {
-            OdakSectionLabel("ESNEK HAFTALIK RİTİM", trailing = "$weeklyCount / 7 GÜN")
+            OdakSectionLabel("ESNEK HAFTALIK RİTİM", trailing = "$weeklyCount/7 GÜN • $weeklyMinutes DK")
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 (1..7).forEach { day ->
                     val active = day <= weeklyCount

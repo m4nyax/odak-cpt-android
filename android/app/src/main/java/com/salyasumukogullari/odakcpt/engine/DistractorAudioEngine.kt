@@ -115,8 +115,12 @@ class DistractorAudioEngine(
 
         val sid = soundIds[type]
         if (sid != null && loadedIds.contains(sid)) {
+            // 8D uzamsal sol/sağ stereo denge varyasyonu
+            val pan = kotlin.random.Random.nextFloat() * 0.7f - 0.35f
+            val lVol = (vol * (1f - pan.coerceAtLeast(0f))).coerceIn(0.05f, 1f)
+            val rVol = (vol * (1f + pan.coerceAtMost(0f))).coerceIn(0.05f, 1f)
             val streamId = runCatching {
-                soundPool.play(sid, vol, vol, 1, 0, 1.0f)
+                soundPool.play(sid, lVol, rVol, 1, 0, 1.0f)
             }.getOrDefault(0)
             if (streamId != 0) return
         }
@@ -142,7 +146,7 @@ class DistractorAudioEngine(
                         AudioFormat.Builder()
                             .setSampleRate(sampleRate)
                             .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
                             .build()
                     )
                     .setBufferSizeInBytes(byteLen.coerceAtLeast(4096))
@@ -151,7 +155,7 @@ class DistractorAudioEngine(
                 track.write(pcm, 0, pcm.size)
                 track.setVolume(vol)
                 track.play()
-                val durMs = (pcm.size * 1000L) / sampleRate + 150L
+                val durMs = ((pcm.size / 2) * 1000L) / sampleRate + 150L
                 delay(durMs)
                 track.stop()
                 track.release()
@@ -247,6 +251,52 @@ class DistractorAudioEngine(
                 track.setVolume(vol)
                 track.play()
                 delay((durS * 1000).toLong() + 40L)
+                track.stop()
+                track.release()
+            }
+        }
+    }
+
+    /**
+     * Odaklan / Pomodoro tamamlanma çanı (C5 → G5 yumuşak harmonik gong).
+     */
+    fun playCompletionChime() {
+        if (isReleased) return
+        val vol = distractorVolume.coerceIn(0.45f, 1f)
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                val durS = 1.2
+                val count = (sampleRate * durS).toInt()
+                val pcm = ShortArray(count) { i ->
+                    val t = i.toDouble() / sampleRate
+                    val n1 = if (t < 0.75) (kotlin.math.sin(2.0 * Math.PI * 523.25 * t) * 0.6 + kotlin.math.sin(2.0 * Math.PI * 1046.5 * t) * 0.25) * kotlin.math.exp(-4.2 * t) else 0.0
+                    val n2 = if (t >= 0.24) {
+                        val t2 = t - 0.24
+                        (kotlin.math.sin(2.0 * Math.PI * 783.99 * t2) * 0.6 + kotlin.math.sin(2.0 * Math.PI * 1567.98 * t2) * 0.22) * kotlin.math.exp(-3.4 * t2)
+                    } else 0.0
+                    ((n1 + n2) * 18000.0).toInt().coerceIn(-32767, 32767).toShort()
+                }
+                val track = AudioTrack.Builder()
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    )
+                    .setAudioFormat(
+                        AudioFormat.Builder()
+                            .setSampleRate(sampleRate)
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .build()
+                    )
+                    .setBufferSizeInBytes((pcm.size * 2).coerceAtLeast(4096))
+                    .setTransferMode(AudioTrack.MODE_STATIC)
+                    .build()
+                track.write(pcm, 0, pcm.size)
+                track.setVolume(vol)
+                track.play()
+                delay((durS * 1000).toLong() + 60L)
                 track.stop()
                 track.release()
             }

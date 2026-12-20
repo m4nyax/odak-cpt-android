@@ -72,6 +72,7 @@ fun DesktopTodayScreen(
     var dumps by remember { mutableStateOf(DesktopAdhdStorage.listBrainDumps()) }
     var tasks by remember { mutableStateOf(DesktopAdhdStorage.listTasks()) }
     var weeklyDays by remember { mutableIntStateOf(DesktopAdhdStorage.getWeeklyFocusCount()) }
+    val weeklyMins = remember(weeklyDays) { DesktopAdhdStorage.getWeeklyFocusMinutes() }
 
     var dumpDraft by remember { mutableStateOf("") }
     var taskTitleDraft by remember { mutableStateOf("") }
@@ -105,7 +106,7 @@ fun DesktopTodayScreen(
             DesktopCard(highlighted = false, padding = 18.dp, spacing = 12.dp) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        DesktopSectionLabel("ESNEK HAFTALIK ODAK RİTMİ", trailing = "$weeklyDays / 7 GÜN")
+                        DesktopSectionLabel("ESNEK HAFTALIK ODAK RİTMİ", trailing = "$weeklyDays/7 GÜN • $weeklyMins DK")
                         Text("Zincir kırma cezası yok — her odaklandığın gün ritmini güçlendirir.", color = StudioSilver, fontSize = 11.5.sp)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -370,6 +371,56 @@ fun DesktopTodayScreen(
                         }
                     }
                 }
+                // Check-In ↔ d-CPT Performance Correlation Insights (100% offline)
+                val checkIns = remember { DesktopAdhdStorage.getAllCheckIns() }
+                val dayFmt = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
+                val paired = remember(records, checkIns) {
+                    records.mapNotNull { rec ->
+                        val ci = checkIns[dayFmt.format(Date(rec.timestampEpochMs))]
+                        if (ci != null) rec to ci else null
+                    }
+                }
+                DesktopCard(highlighted = paired.size >= 2, padding = 22.dp, spacing = 10.dp) {
+                    DesktopSectionLabel("YAŞAM & PERFORMANS KORELASYON İÇGÖRÜLERİ (%100 YEREL)", trailing = "${paired.size} EŞLEŞME")
+                    if (paired.size < 2) {
+                        Text(
+                            "Bugün sekmesinde uyku, kafein ve stres durumunu kaydedip farklı günlerde test yaptıkça kişisel odak korelasyonların burada otomatik hesaplanır.",
+                            color = StudioSilver,
+                            fontSize = 12.sp
+                        )
+                    } else {
+                        val goodSleep = paired.filter { it.second.sleepHours >= 7f }
+                        val lowSleep = paired.filter { it.second.sleepHours < 7f }
+                        if (goodSleep.isNotEmpty() && lowSleep.isNotEmpty()) {
+                            val attDiff = goodSleep.map { it.first.attentionScore }.average() - lowSleep.map { it.first.attentionScore }.average()
+                            val rtDiff = lowSleep.map { it.first.meanRtMs }.average() - goodSleep.map { it.first.meanRtMs }.average()
+                            Text(
+                                "• Uyku Etkisi (≥7 sa vs <7 sa): Dikkat ${String.format(Locale.US, "%+.1f", attDiff)} puan • Tepki Hızı ${String.format(Locale.US, "%+.0f", rtDiff)} ms fark.",
+                                color = StudioWhite,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        val lowStress = paired.filter { it.second.stressLevel <= 2 }
+                        val highStress = paired.filter { it.second.stressLevel >= 3 }
+                        if (lowStress.isNotEmpty() && highStress.isNotEmpty()) {
+                            val impDiff = lowStress.map { it.first.impulsivityScore }.average() - highStress.map { it.first.impulsivityScore }.average()
+                            Text(
+                                "• Stres Etkisi (1–2 vs 3–5): Dürtü kontrolü ${String.format(Locale.US, "%+.1f", impDiff)} puan farklı.",
+                                color = StudioSilver,
+                                fontSize = 12.sp
+                            )
+                        }
+                        val avgSleep = paired.map { it.second.sleepHours }.average()
+                        val avgCaf = paired.map { it.second.caffeineCups }.average()
+                        Text(
+                            "• Eşleşen Gün Ortalaması: ${String.format(Locale.US, "%.1f", avgSleep)} saat uyku • ${String.format(Locale.US, "%.1f", avgCaf)} fincan kafein.",
+                            color = VoltLemon,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                    }
+                }
             }
         }
     }
@@ -378,6 +429,7 @@ fun DesktopTodayScreen(
 @Composable
 fun DesktopFocusZoneScreen(
     mixer: DesktopAmbientMixer,
+    onPlayChime: () -> Unit = {},
     onAmbientStateChanged: (Boolean) -> Unit = {}
 ) {
     val presets = listOf(5, 10, 15, 25, 45)
@@ -385,6 +437,10 @@ fun DesktopFocusZoneScreen(
     var totalSeconds by remember { mutableIntStateOf(25 * 60) }
     var remainingSeconds by remember { mutableIntStateOf(25 * 60) }
     var running by remember { mutableStateOf(false) }
+    var pomodoroAuto by remember { mutableStateOf(false) }
+    var pomodoroRound by remember { mutableIntStateOf(1) }
+    var isBreakPhase by remember { mutableStateOf(false) }
+    var weeklyMinutes by remember { mutableIntStateOf(DesktopAdhdStorage.getWeeklyFocusMinutes()) }
 
     var volBrown by remember { mutableFloatStateOf(mixer.getVolume(DesktopAmbientChannel.BROWN_NOISE)) }
     var volPink by remember { mutableFloatStateOf(mixer.getVolume(DesktopAmbientChannel.PINK_NOISE)) }
@@ -397,13 +453,33 @@ fun DesktopFocusZoneScreen(
         onAmbientStateChanged(volBrown > 0.01f || volPink > 0.01f || volWhite > 0.01f || volRain > 0.01f)
     }
 
-    LaunchedEffect(running) {
+    LaunchedEffect(running, isBreakPhase, pomodoroRound) {
         while (running && remainingSeconds > 0) {
             delay(1000L)
             remainingSeconds--
             if (remainingSeconds == 0) {
-                running = false
-                DesktopAdhdStorage.markFocusDayCompleted()
+                onPlayChime()
+                if (!isBreakPhase) {
+                    DesktopAdhdStorage.addFocusMinutes((totalSeconds / 60).coerceAtLeast(1))
+                    weeklyMinutes = DesktopAdhdStorage.getWeeklyFocusMinutes()
+                }
+                if (pomodoroAuto) {
+                    if (!isBreakPhase) {
+                        isBreakPhase = true
+                        val breakMin = if (pomodoroRound % 4 == 0) 15 else 5
+                        selectedMinutes = breakMin
+                        totalSeconds = breakMin * 60
+                        remainingSeconds = breakMin * 60
+                    } else {
+                        isBreakPhase = false
+                        pomodoroRound = (pomodoroRound % 4) + 1
+                        selectedMinutes = 25
+                        totalSeconds = 25 * 60
+                        remainingSeconds = 25 * 60
+                    }
+                } else {
+                    running = false
+                }
             }
         }
     }
@@ -474,7 +550,28 @@ fun DesktopFocusZoneScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                     } else {
-                        DesktopSectionLabel("ERİYESEL GÖRSEL ZAMANLAYICI", trailing = if (running) "ÇALIŞIYOR" else "HAZIR")
+                        val timerStatus = when {
+                            pomodoroAuto && isBreakPhase -> "MOLA • TUR $pomodoroRound/4"
+                            pomodoroAuto -> "POMODORO • TUR $pomodoroRound/4"
+                            running -> "ÇALIŞIYOR"
+                            else -> "BU HAFTA $weeklyMinutes DK"
+                        }
+                        DesktopSectionLabel("ERİYESEL GÖRSEL ZAMANLAYICI", trailing = timerStatus)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Otomatik Pomodoro (25/5/15 dk) + Bitiş Gongu", color = StudioSilver, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            DesktopPillChip(
+                                label = if (pomodoroAuto) "Pomodoro: AÇIK" else "Pomodoro: KAPALI",
+                                selected = pomodoroAuto,
+                                onClick = {
+                                    pomodoroAuto = !pomodoroAuto
+                                    isBreakPhase = false
+                                    pomodoroRound = 1
+                                    if (pomodoroAuto) {
+                                        running = false; selectedMinutes = 25; totalSeconds = 25 * 60; remainingSeconds = 25 * 60
+                                    }
+                                }
+                            )
+                        }
                         Box(modifier = Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) {
                             Canvas(modifier = Modifier.size(226.dp)) {
                                 val stroke = Stroke(width = 14.dp.toPx(), cap = StrokeCap.Round)
@@ -546,6 +643,56 @@ fun DesktopFocusZoneScreen(
                     }
                     DesktopAmbientRow("Hafif Yağmur", "Doğal sakinleştirici arka plan", volRain) {
                         volRain = it; mixer.setVolume(DesktopAmbientChannel.SOFT_RAIN, it); notifyAmbient()
+                    }
+                }
+                // Check-In ↔ d-CPT Performance Correlation Insights (100% offline)
+                val checkIns = remember { DesktopAdhdStorage.getAllCheckIns() }
+                val dayFmt = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
+                val paired = remember(records, checkIns) {
+                    records.mapNotNull { rec ->
+                        val ci = checkIns[dayFmt.format(Date(rec.timestampEpochMs))]
+                        if (ci != null) rec to ci else null
+                    }
+                }
+                DesktopCard(highlighted = paired.size >= 2, padding = 22.dp, spacing = 10.dp) {
+                    DesktopSectionLabel("YAŞAM & PERFORMANS KORELASYON İÇGÖRÜLERİ (%100 YEREL)", trailing = "${paired.size} EŞLEŞME")
+                    if (paired.size < 2) {
+                        Text(
+                            "Bugün sekmesinde uyku, kafein ve stres durumunu kaydedip farklı günlerde test yaptıkça kişisel odak korelasyonların burada otomatik hesaplanır.",
+                            color = StudioSilver,
+                            fontSize = 12.sp
+                        )
+                    } else {
+                        val goodSleep = paired.filter { it.second.sleepHours >= 7f }
+                        val lowSleep = paired.filter { it.second.sleepHours < 7f }
+                        if (goodSleep.isNotEmpty() && lowSleep.isNotEmpty()) {
+                            val attDiff = goodSleep.map { it.first.attentionScore }.average() - lowSleep.map { it.first.attentionScore }.average()
+                            val rtDiff = lowSleep.map { it.first.meanRtMs }.average() - goodSleep.map { it.first.meanRtMs }.average()
+                            Text(
+                                "• Uyku Etkisi (≥7 sa vs <7 sa): Dikkat ${String.format(Locale.US, "%+.1f", attDiff)} puan • Tepki Hızı ${String.format(Locale.US, "%+.0f", rtDiff)} ms fark.",
+                                color = StudioWhite,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        val lowStress = paired.filter { it.second.stressLevel <= 2 }
+                        val highStress = paired.filter { it.second.stressLevel >= 3 }
+                        if (lowStress.isNotEmpty() && highStress.isNotEmpty()) {
+                            val impDiff = lowStress.map { it.first.impulsivityScore }.average() - highStress.map { it.first.impulsivityScore }.average()
+                            Text(
+                                "• Stres Etkisi (1–2 vs 3–5): Dürtü kontrolü ${String.format(Locale.US, "%+.1f", impDiff)} puan farklı.",
+                                color = StudioSilver,
+                                fontSize = 12.sp
+                            )
+                        }
+                        val avgSleep = paired.map { it.second.sleepHours }.average()
+                        val avgCaf = paired.map { it.second.caffeineCups }.average()
+                        Text(
+                            "• Eşleşen Gün Ortalaması: ${String.format(Locale.US, "%.1f", avgSleep)} saat uyku • ${String.format(Locale.US, "%.1f", avgCaf)} fincan kafein.",
+                            color = VoltLemon,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black
+                        )
                     }
                 }
             }
@@ -805,6 +952,56 @@ fun DesktopTrendsScreen(records: List<DesktopSessionRecord>, onBack: () -> Unit)
                                 )
                             }
                         }
+                    }
+                }
+                // Check-In ↔ d-CPT Performance Correlation Insights (100% offline)
+                val checkIns = remember { DesktopAdhdStorage.getAllCheckIns() }
+                val dayFmt = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
+                val paired = remember(records, checkIns) {
+                    records.mapNotNull { rec ->
+                        val ci = checkIns[dayFmt.format(Date(rec.timestampEpochMs))]
+                        if (ci != null) rec to ci else null
+                    }
+                }
+                DesktopCard(highlighted = paired.size >= 2, padding = 22.dp, spacing = 10.dp) {
+                    DesktopSectionLabel("YAŞAM & PERFORMANS KORELASYON İÇGÖRÜLERİ (%100 YEREL)", trailing = "${paired.size} EŞLEŞME")
+                    if (paired.size < 2) {
+                        Text(
+                            "Bugün sekmesinde uyku, kafein ve stres durumunu kaydedip farklı günlerde test yaptıkça kişisel odak korelasyonların burada otomatik hesaplanır.",
+                            color = StudioSilver,
+                            fontSize = 12.sp
+                        )
+                    } else {
+                        val goodSleep = paired.filter { it.second.sleepHours >= 7f }
+                        val lowSleep = paired.filter { it.second.sleepHours < 7f }
+                        if (goodSleep.isNotEmpty() && lowSleep.isNotEmpty()) {
+                            val attDiff = goodSleep.map { it.first.attentionScore }.average() - lowSleep.map { it.first.attentionScore }.average()
+                            val rtDiff = lowSleep.map { it.first.meanRtMs }.average() - goodSleep.map { it.first.meanRtMs }.average()
+                            Text(
+                                "• Uyku Etkisi (≥7 sa vs <7 sa): Dikkat ${String.format(Locale.US, "%+.1f", attDiff)} puan • Tepki Hızı ${String.format(Locale.US, "%+.0f", rtDiff)} ms fark.",
+                                color = StudioWhite,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        val lowStress = paired.filter { it.second.stressLevel <= 2 }
+                        val highStress = paired.filter { it.second.stressLevel >= 3 }
+                        if (lowStress.isNotEmpty() && highStress.isNotEmpty()) {
+                            val impDiff = lowStress.map { it.first.impulsivityScore }.average() - highStress.map { it.first.impulsivityScore }.average()
+                            Text(
+                                "• Stres Etkisi (1–2 vs 3–5): Dürtü kontrolü ${String.format(Locale.US, "%+.1f", impDiff)} puan farklı.",
+                                color = StudioSilver,
+                                fontSize = 12.sp
+                            )
+                        }
+                        val avgSleep = paired.map { it.second.sleepHours }.average()
+                        val avgCaf = paired.map { it.second.caffeineCups }.average()
+                        Text(
+                            "• Eşleşen Gün Ortalaması: ${String.format(Locale.US, "%.1f", avgSleep)} saat uyku • ${String.format(Locale.US, "%.1f", avgCaf)} fincan kafein.",
+                            color = VoltLemon,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black
+                        )
                     }
                 }
             }

@@ -2,7 +2,7 @@ package com.salyasumukogullari.odakcpt.desktop
 
 import java.util.UUID
 
-const val APP_VERSION = "2.1.0"
+const val APP_VERSION = "2.2.0"
 
 enum class DesktopScreen {
     SPLASH,
@@ -313,6 +313,8 @@ data class DesktopSessionReport(
     val omissionErrors: Int,
     val commissionErrors: Int,
     val repeatHyperErrors: Int,
+    val wrongKeyErrors: Int = 0,
+    val focusLossCount: Int = 0,
     val meanReactionTimeMs: Double,
     val medianReactionTimeMs: Double,
     val sdReactionTimeMs: Double,
@@ -362,6 +364,8 @@ data class DesktopSettings(
     val focusLock: Boolean = true,
     val colorblindSafeMode: Boolean = false,
     val largeTextMode: Boolean = false,
+    val lockTargetSymbol: Boolean = false,
+    val minimizeToTray: Boolean = true,
     val lastTargetSymbolName: String = "",
     val skippedVersionTag: String = ""
 )

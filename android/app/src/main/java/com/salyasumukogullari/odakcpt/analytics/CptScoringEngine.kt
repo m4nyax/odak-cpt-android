@@ -28,7 +28,9 @@ object CptScoringEngine {
         preContext: PreSessionContext,
         deviceMeta: DeviceTelemetryMeta,
         sensorSummary: SensorSummary,
-        previousSessions: List<SavedSessionItem> = emptyList()
+        previousSessions: List<SavedSessionItem> = emptyList(),
+        wrongKeyPresses: Int = 0,
+        focusLossEvents: Int = 0
     ): SessionReport {
         val targetTrials = trials.filter { it.spec.symbol.isTarget }
         val nonTargetTrials = trials.filter { !it.spec.symbol.isTarget }
@@ -52,7 +54,8 @@ object CptScoringEngine {
         val impulsivityControlPct = (100.0 - (commissionErrors * 100.0 / nonTargetCount)).coerceIn(0.0, 100.0)
 
         val repeatHyperErrors = trials.sumOf { r -> r.responses.count { it.isRepeatPress } }
-        val hyperRatePct = ((repeatHyperErrors * 100.0) / trials.size.coerceAtLeast(1)).coerceIn(0.0, 100.0)
+        val totalMotorErrors = repeatHyperErrors + wrongKeyPresses
+        val hyperRatePct = ((totalMotorErrors * 100.0) / trials.size.coerceAtLeast(1)).coerceIn(0.0, 100.0)
         val hyperactivityControlPct = (100.0 - hyperRatePct * 2.5).coerceIn(0.0, 100.0)
 
         // SDT (d' ve Yanıt Tarzı c) — log-lineer uç düzeltmeli (Stanislaw & Todorov 1999)
@@ -146,6 +149,7 @@ object CptScoringEngine {
         if (anticipatoryPct > 12.0) eviFlags.add("Yüksek öngörüsel/rastgele basım (<100 ms oranı %${String.format(Locale.US, "%.1f", anticipatoryPct)}).")
         if (attentionPct < 45.0 && impulsivityControlPct < 55.0) eviFlags.add("Aşırı düşük isabet + yüksek yanlış alarm (olası yönerge uyumsuzluğu veya çaba eksikliği).")
         if (deviceMeta.bluetoothAudioDetected) eviFlags.add("Bluetooth ses cihazı algılandı; işitsel çeldirici gecikmesi oluşmuş olabilir.")
+        if (focusLossEvents > 0) eviFlags.add("Test sırasında $focusLossEvents kez odak/ekran kesintisi algılandı.")
         val validity = ValidityAssessment(
             isValid = eviFlags.isEmpty(),
             statusLabel = if (eviFlags.isEmpty()) "GEÇERLİ OTURUM" else "DİKKATLE YORUMLANMALI (EVI BAYRAĞI)",
@@ -153,24 +157,19 @@ object CptScoringEngine {
             flags = eviFlags
         )
 
-        // Literatür temelli yaş bandı & cinsiyet referans ön-kalibrasyonu (MOXO d-CPT & CCPT-3 bulguları; tanısal değildir)
-        val isChildBand = participantAge <= 12
-        val impNormMean = when {
-            isChildBand && participantGender == ParticipantGender.MALE -> 90.5
-            isChildBand && participantGender == ParticipantGender.FEMALE -> 92.0
-            isChildBand -> 91.2
-            participantGender == ParticipantGender.MALE -> 93.2
-            participantGender == ParticipantGender.FEMALE -> 94.8
-            else -> 94.0
+        // 9-Bant Yaş × Cinsiyet Gelişimsel Referans Ön-Kalibrasyonu (d-CPT / CCPT-3 literatür eğrileri; tanısal değildir)
+        val norm = resolveDevelopmentalNorm(participantAge)
+        val genderImpDelta = when (participantGender) {
+            ParticipantGender.MALE -> -1.1
+            ParticipantGender.FEMALE -> +0.8
+            ParticipantGender.UNSPECIFIED -> 0.0
         }
-        val attNormMean = if (isChildBand) 92.0 else 94.5
-        val timeNormMean = if (isChildBand) 79.0 else 82.5
-        val hypNormMean = if (isChildBand) 93.0 else 95.0
+        val impNormMean = (norm.impMean + genderImpDelta).coerceIn(82.0, 97.5)
 
-        val attSummary = buildIndex("Dikkat", attentionPct, attNormMean, 6.0, "Hedef uyaranı kaçırmadan yakalama ve sürdürme.")
-        val timeSummary = buildIndex("Zamanlama", timelinessPct, timeNormMean, 11.0, "Uyaran ekrandayken zamanında doğru tepki verme.")
+        val attSummary = buildIndex("Dikkat", attentionPct, norm.attMean, norm.attSd, "Hedef uyaranı kaçırmadan yakalama ve sürdürme.")
+        val timeSummary = buildIndex("Zamanlama", timelinessPct, norm.timeMean, norm.timeSd, "Uyaran ekrandayken zamanında doğru tepki verme.")
         val impSummary = buildIndex("Dürtü Kontrolü", impulsivityControlPct, impNormMean, 5.5, "Hedef dışı kartlarda yanlış alarmı durdurabilme.")
-        val hypSummary = buildIndex("Motor Kontrol", hyperactivityControlPct, hypNormMean, 5.0, "Tekrarlı basım ve aşırı motor tepkileri dizginleme.")
+        val hypSummary = buildIndex("Motor Kontrol", hyperactivityControlPct, norm.hypMean, 5.0, "Tekrarlı basım ve yanlış tuş motor tepkilerini dizginleme.")
 
         // Aynı katılımcı için önceki oturumla karşılaştırma & RCI_p
         val prev = previousSessions.firstOrNull {
@@ -195,20 +194,23 @@ object CptScoringEngine {
             )
         }
 
-        val ageBandNote = if (isChildBand) "6–12 yaş çocuk referans bandı" else "13+ yaş ergen/yetişkin referans bandı"
+        val ageBandNote = norm.label
         val sexNote = when (participantGender) {
             ParticipantGender.MALE -> "Literatürde (PMC12406707, 2025) erkek katılımcılarda dürtüsellik/komisyon hatası eğilimi hafifçe daha yüksek gözlendiğinden küçük bir referans düzeltmesi uygulanmıştır."
             ParticipantGender.FEMALE -> "Literatürde (CCPT-3 / MOXO d-CPT) kadın/kız katılımcılarda dürtü kontrolü hafifçe daha yüksek ve tepki süresi az miktarda daha uzun raporlanır."
             ParticipantGender.UNSPECIFIED -> "Cinsiyet belirtilmediği için nötr yaş bandı referansı kullanılmıştır."
         }
         val notes = mutableListOf(
-            "Yaş & Cinsiyet Referansı: $ageBandNote (${participantAge} yaş • ${participantGender.label}). $sexNote Bu referans ön-kalibrasyon amaçlıdır; klinik norm/tanı yerine geçmez.",
+            "Yaş & Cinsiyet Referansı: $ageBandNote (${participantAge} yaş • ${participantGender.label}). $sexNote Bu 9-bantlı referans ön-kalibrasyon amaçlıdır; klinik norm/tanı yerine geçmez.",
             "Dikkat %${String.format(Locale.US, "%.1f", attSummary.scorePercent)} (${attSummary.level.badgeCode}), Zamanlama %${String.format(Locale.US, "%.1f", timeSummary.scorePercent)} (${timeSummary.level.badgeCode}).",
             "Sinyal Algılama: Ayırt edicilik d' = ${String.format(Locale.US, "%.2f", dPrime)} • $responseStyle.",
-            "Hata Profili: $omissionErrors atlama (omission), $commissionErrors yanlış alarm (commission), $perseverationCount öngörüsel (<100 ms) ve $repeatHyperErrors tekrarlı basım.",
+            "Hata Profili: $omissionErrors atlama, $commissionErrors yanlış alarm, $perseverationCount öngörüsel (<100 ms), $repeatHyperErrors tekrarlı basım ve $wrongKeyPresses yanlış tuş.",
             "Tepki Süresi: Ort. ${meanRt.toInt()} ms (SD: ${sdRt.toInt()} ms, CV: %${String.format(Locale.US, "%.1f", cvRt)}) • ISI Değişimi (Uzun-Kısa): ${String.format(Locale.US, "%+.0f", hrtIsiChange)} ms.",
             "Çeldirici Duyarlılığı: $mostSensitive • Yorgunluk (A1→A8): ${String.format(Locale.US, "%.1f", fatigueDrop)} puan."
         )
+        if (focusLossEvents > 0) {
+            notes.add("Oturum Kesintisi (EVI): Test sırasında $focusLossEvents kez odak/ekran kesintisi kaydedildi.")
+        }
         if (sensorSummary.cameraEnabled && sensorSummary.totalCameraFrames > 0) {
             notes.add("Ön Kamera Baş-Dönüşü İzleme: Ekrandan kopma %${String.format(Locale.US, "%.1f", sensorSummary.offScreenPercent)} (${sensorSummary.headTurnEvents} kopma olayı).")
         }
@@ -247,6 +249,8 @@ object CptScoringEngine {
             omissionErrors = omissionErrors,
             commissionErrors = commissionErrors,
             repeatHyperErrors = repeatHyperErrors,
+            wrongKeyErrors = wrongKeyPresses,
+            focusLossEvents = focusLossEvents,
             meanReactionTimeMs = meanRt,
             medianReactionTimeMs = medianRt,
             sdReactionTimeMs = sdRt,
@@ -268,6 +272,36 @@ object CptScoringEngine {
             clinicalNotes = notes,
             rawTrials = trials
         )
+    }
+
+    private data class NormBand(
+        val label: String,
+        val attMean: Double,
+        val attSd: Double,
+        val timeMean: Double,
+        val timeSd: Double,
+        val impMean: Double,
+        val hypMean: Double
+    )
+
+    private fun resolveDevelopmentalNorm(age: Int): NormBand = when {
+        age <= 7 -> NormBand("6–7 yaş erken çocukluk bandı", 86.5, 7.5, 71.0, 12.5, 86.5, 89.0)
+        age <= 9 -> NormBand("8–9 yaş orta çocukluk bandı", 90.0, 6.8, 76.0, 11.8, 89.5, 91.5)
+        age <= 12 -> NormBand("10–12 yaş geç çocukluk bandı", 92.8, 6.0, 80.0, 11.0, 91.8, 93.5)
+        age <= 15 -> NormBand("13–15 yaş erken ergenlik bandı", 94.0, 5.6, 82.0, 10.5, 93.0, 94.5)
+        age <= 18 -> NormBand("16–18 yaş geç ergenlik bandı", 95.0, 5.2, 83.5, 10.0, 94.0, 95.2)
+        age <= 30 -> NormBand("19–30 yaş genç yetişkin bandı", 95.5, 5.0, 84.5, 9.8, 94.6, 95.8)
+        age <= 45 -> NormBand("31–45 yaş yetişkin bandı", 94.8, 5.3, 83.0, 10.2, 94.2, 95.4)
+        age <= 60 -> NormBand("46–60 yaş orta ileri yaş bandı", 93.2, 5.8, 80.5, 10.8, 93.4, 94.6)
+        else -> NormBand("61+ yaş ileri yetişkin bandı", 91.0, 6.5, 77.5, 11.5, 92.2, 93.5)
+    }
+
+    fun buildShortSummaryText(report: SessionReport): String = buildString {
+        appendLine("ODAK d-CPT ÖZETİ • #${report.sessionId} (SAYIN STUDIO)")
+        appendLine("Katılımcı: ${report.participantName} (${report.participantAge} yaş • ${report.participantGender.label}) • ${report.ageForm.label}")
+        appendLine("Dikkat: %${String.format(Locale.US, "%.1f", report.attention.scorePercent)} | Zamanlama: %${String.format(Locale.US, "%.1f", report.timeliness.scorePercent)} | Dürtü: %${String.format(Locale.US, "%.1f", report.impulsivity.scorePercent)} | Motor: %${String.format(Locale.US, "%.1f", report.hyperactivity.scorePercent)}")
+        appendLine("d'=${String.format(Locale.US, "%.2f", report.sdt.dPrime)} • Ort RT: ${report.meanReactionTimeMs.toInt()} ms • İhmal: ${report.omissionErrors} • Dürtü: ${report.commissionErrors} • Yanlış Tuş: ${report.wrongKeyErrors}")
+        append("Geçerlilik: ${report.validity.statusLabel} • (Tıbbi tanı aracı değildir)")
     }
 
     private fun buildIndex(

@@ -1,14 +1,17 @@
 package com.salyasumukogullari.odakcpt.desktop
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,20 +19,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -124,23 +128,33 @@ fun desktopCheckboxColors() = CheckboxDefaults.colors(
     uncheckedColor = StudioBorderStrong
 )
 
+/**
+ * Modern 2026 Glass-Edge Elevated Desktop Card.
+ */
 @Composable
 fun DesktopCard(
     modifier: Modifier = Modifier,
     highlighted: Boolean = false,
-    padding: Dp = 20.dp,
-    spacing: Dp = 12.dp,
+    padding: Dp = 22.dp,
+    spacing: Dp = 13.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val bgBrush = if (highlighted) {
+        Brush.verticalGradient(listOf(Color(0xFF1F2600), VoltLemonSurface))
+    } else {
+        Brush.verticalGradient(listOf(Color(0xFF16161C), StudioSurface))
+    }
+    val borderBrush = if (highlighted) {
+        Brush.verticalGradient(listOf(VoltLemon.copy(alpha = 0.65f), VoltLemonBorder))
+    } else {
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.13f), StudioBorder))
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(if (highlighted) VoltLemonSurface else StudioSurface, RoundedCornerShape(18.dp))
-            .border(
-                width = if (highlighted) 1.4.dp else 1.dp,
-                color = if (highlighted) VoltLemonBorder else StudioBorder,
-                shape = RoundedCornerShape(18.dp)
-            )
+            .clip(RoundedCornerShape(22.dp))
+            .background(bgBrush)
+            .border(1.1.dp, borderBrush, RoundedCornerShape(22.dp))
             .padding(padding),
         verticalArrangement = Arrangement.spacedBy(spacing),
         content = content
@@ -163,64 +177,79 @@ fun DesktopSectionLabel(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (accentDot) {
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(VoltLemon)
-                )
+                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(VoltLemon))
             }
             Text(
                 text = text,
                 color = StudioMuted,
-                fontSize = 11.sp,
+                fontSize = 10.5.sp,
                 fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.5.sp
+                letterSpacing = 1.6.sp
             )
         }
         if (!trailing.isNullOrBlank()) {
             Text(
                 text = trailing,
                 color = VoltLemon,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Black,
+                modifier = Modifier
+                    .background(VoltLemonSurface, CircleShape)
+                    .border(1.dp, VoltLemonBorder, CircleShape)
+                    .padding(horizontal = 9.dp, vertical = 2.dp)
             )
         }
     }
 }
 
+/**
+ * Modern Pill / Stadium Primary CTA Button with Volt Gradient + spring press.
+ */
 @Composable
 fun DesktopPrimaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    height: Dp = 48.dp
+    height: Dp = 46.dp
 ) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.height(height),
-        shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = VoltLemon,
-            contentColor = StudioBlack,
-            disabledContainerColor = StudioSurfaceAlt,
-            disabledContentColor = StudioMuted
-        ),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.97f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium)
+    )
+    val bgBrush = if (enabled) {
+        Brush.horizontalGradient(listOf(VoltLemonBright, VoltLemon))
+    } else {
+        Brush.horizontalGradient(listOf(StudioSurfaceAlt, StudioSurfaceAlt))
+    }
+    Box(
+        modifier = modifier
+            .height(height)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(CircleShape)
+            .background(bgBrush)
+            .border(1.dp, if (enabled) Color.White.copy(alpha = 0.25f) else StudioBorder, CircleShape)
+            .clickable(enabled = enabled, interactionSource = interactionSource, indication = null, onClick = onClick)
+            .padding(horizontal = 22.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
+            color = if (enabled) StudioBlack else StudioMuted,
             fontWeight = FontWeight.Black,
             fontSize = 13.sp,
-            letterSpacing = 0.6.sp,
+            letterSpacing = 0.5.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
     }
 }
 
+/**
+ * Modern Pill Secondary Button with glass border + spring press.
+ */
 @Composable
 fun DesktopSecondaryButton(
     text: String,
@@ -231,35 +260,42 @@ fun DesktopSecondaryButton(
     enabled: Boolean = true,
     height: Dp = 42.dp
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.97f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium)
+    )
     val bg = when {
         danger -> StudioDangerSurface
         accent -> VoltLemonSurface
-        else -> StudioObsidian
+        else -> StudioSurfaceAlt
     }
     val border = when {
-        danger -> StudioDanger.copy(alpha = 0.55f)
+        danger -> StudioDanger.copy(alpha = 0.6f)
         accent -> VoltLemonBorder
-        else -> StudioBorderStrong
+        else -> Color.White.copy(alpha = 0.14f)
     }
     val fg = when {
+        !enabled -> StudioMuted
         danger -> StudioDanger
         accent -> VoltLemon
         else -> StudioWhite
     }
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.height(height),
-        shape = RoundedCornerShape(11.dp),
-        border = BorderStroke(1.dp, border),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = bg,
-            contentColor = fg
-        ),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+    Box(
+        modifier = modifier
+            .height(height)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(CircleShape)
+            .background(bg)
+            .border(1.dp, border, CircleShape)
+            .clickable(enabled = enabled, interactionSource = interactionSource, indication = null, onClick = onClick)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
+            color = fg,
             fontWeight = FontWeight.Bold,
             fontSize = 12.sp,
             maxLines = 1,
@@ -277,11 +313,11 @@ fun DesktopPillChip(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(CircleShape)
             .background(if (selected) VoltLemon else StudioObsidian)
-            .border(1.dp, if (selected) VoltLemon else StudioBorderStrong, RoundedCornerShape(10.dp))
+            .border(1.dp, if (selected) VoltLemon else StudioBorderStrong, CircleShape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 13.dp, vertical = 9.dp),
+            .padding(horizontal = 14.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -323,9 +359,9 @@ fun DesktopStatusBadge(
         fontWeight = FontWeight.ExtraBold,
         letterSpacing = 0.5.sp,
         modifier = Modifier
-            .background(bg, RoundedCornerShape(8.dp))
-            .border(1.dp, border, RoundedCornerShape(8.dp))
-            .padding(horizontal = 8.dp, vertical = 3.dp)
+            .background(bg, CircleShape)
+            .border(1.dp, border, CircleShape)
+            .padding(horizontal = 10.dp, vertical = 3.dp)
     )
 }
 
@@ -337,26 +373,32 @@ fun DesktopMetricTile(
     accent: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val bgBrush = if (accent) {
+        Brush.verticalGradient(listOf(Color(0xFF1F2600), VoltLemonSurface))
+    } else {
+        Brush.verticalGradient(listOf(Color(0xFF17171E), StudioSurface))
+    }
     Column(
         modifier = modifier
-            .background(if (accent) VoltLemonSurface else StudioSurface, RoundedCornerShape(14.dp))
-            .border(1.dp, if (accent) VoltLemonBorder else StudioBorder, RoundedCornerShape(14.dp))
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(bgBrush)
+            .border(1.dp, if (accent) VoltLemonBorder else Color.White.copy(alpha = 0.10f), RoundedCornerShape(18.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(
             text = label.uppercase(),
             color = if (accent) VoltLemon else StudioMuted,
             fontSize = 10.sp,
             fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 1.1.sp,
+            letterSpacing = 1.2.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
         Text(
             text = value,
             color = if (accent) VoltLemon else StudioWhite,
-            fontSize = 22.sp,
+            fontSize = 24.sp,
             fontWeight = FontWeight.Black,
             maxLines = 1
         )

@@ -305,6 +305,8 @@ data class SessionReport(
     val omissionErrors: Int,
     val commissionErrors: Int,
     val repeatHyperErrors: Int,
+    val wrongKeyErrors: Int = 0,
+    val focusLossEvents: Int = 0,
     val meanReactionTimeMs: Double,
     val medianReactionTimeMs: Double,
     val sdReactionTimeMs: Double,

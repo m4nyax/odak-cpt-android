@@ -1,14 +1,17 @@
 package com.salyasumukogullari.odakcpt.ui.components
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,19 +19,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -77,23 +81,33 @@ fun odakCheckboxColors() = CheckboxDefaults.colors(
     uncheckedColor = StudioBorderStrong
 )
 
+/**
+ * Modern 2026 Glass-Edge Elevated Card (top-lit metallic rim + 22dp organic radius).
+ */
 @Composable
 fun OdakCard(
     modifier: Modifier = Modifier,
     highlighted: Boolean = false,
-    padding: Dp = 16.dp,
-    spacing: Dp = 10.dp,
+    padding: Dp = 18.dp,
+    spacing: Dp = 12.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val bgBrush = if (highlighted) {
+        Brush.verticalGradient(listOf(Color(0xFF1F2600), VoltLemonSurface))
+    } else {
+        Brush.verticalGradient(listOf(Color(0xFF16161C), StudioSurface))
+    }
+    val borderBrush = if (highlighted) {
+        Brush.verticalGradient(listOf(VoltLemon.copy(alpha = 0.65f), VoltLemonBorder))
+    } else {
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.13f), StudioBorder))
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(if (highlighted) VoltLemonSurface else StudioSurface, RoundedCornerShape(18.dp))
-            .border(
-                width = if (highlighted) 1.4.dp else 1.dp,
-                color = if (highlighted) VoltLemonBorder else StudioBorder,
-                shape = RoundedCornerShape(18.dp)
-            )
+            .clip(RoundedCornerShape(22.dp))
+            .background(bgBrush)
+            .border(1.1.dp, borderBrush, RoundedCornerShape(22.dp))
             .padding(padding),
         verticalArrangement = Arrangement.spacedBy(spacing),
         content = content
@@ -128,7 +142,7 @@ fun OdakSectionLabel(
                 color = StudioMuted,
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.4.sp
+                letterSpacing = 1.5.sp
             )
         }
         if (!trailing.isNullOrBlank()) {
@@ -136,12 +150,19 @@ fun OdakSectionLabel(
                 text = trailing,
                 color = VoltLemon,
                 fontSize = 10.5.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Black,
+                modifier = Modifier
+                    .background(VoltLemonSurface, CircleShape)
+                    .border(1.dp, VoltLemonBorder, CircleShape)
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
             )
         }
     }
 }
 
+/**
+ * Modern Pill / Stadium Primary CTA Button with Volt Lemon Gradient + tactile spring press.
+ */
 @Composable
 fun OdakPrimaryButton(
     text: String,
@@ -150,30 +171,44 @@ fun OdakPrimaryButton(
     enabled: Boolean = true,
     height: Dp = 50.dp
 ) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.height(height),
-        shape = RoundedCornerShape(14.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = VoltLemon,
-            contentColor = StudioBlack,
-            disabledContainerColor = StudioSurfaceAlt,
-            disabledContentColor = StudioMuted
-        ),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.97f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "btn_scale"
+    )
+    val bgBrush = if (enabled) {
+        Brush.horizontalGradient(listOf(VoltLemonBright, VoltLemon))
+    } else {
+        Brush.horizontalGradient(listOf(StudioSurfaceAlt, StudioSurfaceAlt))
+    }
+    Box(
+        modifier = modifier
+            .height(height)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(CircleShape)
+            .background(bgBrush)
+            .border(1.dp, if (enabled) Color.White.copy(alpha = 0.25f) else StudioBorder, CircleShape)
+            .clickable(enabled = enabled, interactionSource = interactionSource, indication = null, onClick = onClick)
+            .padding(horizontal = 20.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
+            color = if (enabled) StudioBlack else StudioMuted,
             fontWeight = FontWeight.Black,
             fontSize = 13.sp,
-            letterSpacing = 0.6.sp,
+            letterSpacing = 0.5.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
     }
 }
 
+/**
+ * Modern Pill Secondary Button with glass sheen + tactile press.
+ */
 @Composable
 fun OdakSecondaryButton(
     text: String,
@@ -182,19 +217,27 @@ fun OdakSecondaryButton(
     accent: Boolean = false,
     height: Dp = 44.dp
 ) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier.height(height),
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, if (accent) VoltLemonBorder else StudioBorderStrong),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = if (accent) VoltLemonSurface else StudioObsidian,
-            contentColor = if (accent) VoltLemon else StudioWhite
-        ),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "sec_btn_scale"
+    )
+    Box(
+        modifier = modifier
+            .height(height)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(CircleShape)
+            .background(if (accent) VoltLemonSurface else StudioSurfaceAlt)
+            .border(1.dp, if (accent) VoltLemonBorder else Color.White.copy(alpha = 0.14f), CircleShape)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
+            color = if (accent) VoltLemon else StudioWhite,
             fontWeight = FontWeight.Bold,
             fontSize = 12.sp,
             maxLines = 1,
@@ -203,6 +246,9 @@ fun OdakSecondaryButton(
     }
 }
 
+/**
+ * Modern Capsule Filter / Selector Chip.
+ */
 @Composable
 fun OdakPillChip(
     label: String,
@@ -212,9 +258,9 @@ fun OdakPillChip(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(CircleShape)
             .background(if (selected) VoltLemon else StudioObsidian)
-            .border(1.dp, if (selected) VoltLemon else StudioBorderStrong, RoundedCornerShape(10.dp))
+            .border(1.dp, if (selected) VoltLemon else StudioBorderStrong, CircleShape)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
@@ -258,8 +304,8 @@ fun OdakStatusBadge(
         fontWeight = FontWeight.ExtraBold,
         letterSpacing = 0.4.sp,
         modifier = Modifier
-            .background(bg, RoundedCornerShape(8.dp))
-            .border(1.dp, border, RoundedCornerShape(8.dp))
-            .padding(horizontal = 8.dp, vertical = 3.dp)
+            .background(bg, CircleShape)
+            .border(1.dp, border, CircleShape)
+            .padding(horizontal = 10.dp, vertical = 3.dp)
     )
 }

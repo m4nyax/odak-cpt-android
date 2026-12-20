@@ -154,7 +154,8 @@ fun DesktopSideNavRail(
 ) {
     val logo = remember {
         runCatching {
-            val s = DesktopAudioEngine::class.java.getResourceAsStream("/images/studio_logo.png")
+            val s = DesktopAudioEngine::class.java.getResourceAsStream("/images/odak_app_icon.png")
+                ?: DesktopAudioEngine::class.java.getResourceAsStream("/images/studio_logo.png")
             if (s != null) loadImageBitmap(s) else null
         }.getOrNull()
     }
@@ -253,11 +254,11 @@ fun DesktopSideNavRail(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(CircleShape)
                     .background(VoltLemonSurface)
-                    .border(1.dp, VoltLemonBorder, RoundedCornerShape(12.dp))
+                    .border(1.dp, VoltLemonBorder, CircleShape)
                     .clickable(onClick = onOpenQuickDump)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -292,10 +293,10 @@ private fun DesktopSidebarNavItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(CircleShape)
             .background(if (selected) VoltLemon else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {

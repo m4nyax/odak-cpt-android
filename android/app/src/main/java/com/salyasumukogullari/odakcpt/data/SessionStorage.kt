@@ -153,6 +153,11 @@ class SessionStorage(private val context: Context) {
         prefs.edit().putBoolean("focus_lock_enabled", enabled).apply()
     }
 
+    fun isTargetLocked(): Boolean = prefs.getBoolean("target_symbol_locked", false)
+    fun setTargetLocked(locked: Boolean) {
+        prefs.edit().putBoolean("target_symbol_locked", locked).apply()
+    }
+
     private fun sha256Hex(salt: ByteArray, input: String): String {
         val md = MessageDigest.getInstance("SHA-256")
         md.update(salt)

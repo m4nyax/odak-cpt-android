@@ -56,6 +56,8 @@ object DesktopStorage {
                 focusLock = o.optBoolean("focusLock", true),
                 colorblindSafeMode = o.optBoolean("colorblindSafeMode", false),
                 largeTextMode = o.optBoolean("largeTextMode", false),
+                lockTargetSymbol = o.optBoolean("lockTargetSymbol", false),
+                minimizeToTray = o.optBoolean("minimizeToTray", true),
                 lastTargetSymbolName = o.optString("lastTargetSymbolName", ""),
                 skippedVersionTag = o.optString("skippedVersionTag", "")
             )
@@ -68,6 +70,8 @@ object DesktopStorage {
             put("focusLock", s.focusLock)
             put("colorblindSafeMode", s.colorblindSafeMode)
             put("largeTextMode", s.largeTextMode)
+            put("lockTargetSymbol", s.lockTargetSymbol)
+            put("minimizeToTray", s.minimizeToTray)
             put("lastTargetSymbolName", s.lastTargetSymbolName)
             put("skippedVersionTag", s.skippedVersionTag)
         }
@@ -294,13 +298,13 @@ object DesktopStorage {
         return hashPin(input, salt) == expected
     }
 
-    // ===================== JSON YEDEKLEME & GERİ YÜKLEME =====================
+    // ===================== EVRENSEL JSON YEDEKLEME & SENKRONİZASYON (ANDROID ↔ PC) =====================
     fun exportBackupDialog(): File? {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
         val chooser = JFileChooser().apply {
-            dialogTitle = "Odak JSON Yedeğini Kaydet"
+            dialogTitle = "Odak Evrensel JSON Yedeğini Kaydet (Android & PC Uyumlu)"
             fileFilter = FileNameExtensionFilter("JSON Yedek (*.json)", "json")
-            selectedFile = File("Odak_Yedek_$stamp.json")
+            selectedFile = File("Odak_Evrensel_Yedek_$stamp.json")
         }
         if (chooser.showSaveDialog(null) != JFileChooser.APPROVE_OPTION) return null
         val target = if (chooser.selectedFile.name.lowercase().endsWith(".json")) {
@@ -308,10 +312,13 @@ object DesktopStorage {
         } else {
             File(chooser.selectedFile.parentFile, chooser.selectedFile.name + ".json")
         }
+        val hist = loadHistoryArray()
         val root = JSONObject().apply {
-            put("format", "odak_desktop_backup_v2")
+            put("format", "odak_universal_backup_v2")
+            put("platform", "windows")
             put("exportedAtEpochMs", System.currentTimeMillis())
-            put("history", loadHistoryArray())
+            put("sessions", hist)
+            put("history", hist)
             if (settingsFile.exists()) put("settings", JSONObject(settingsFile.readText(Charsets.UTF_8)))
             if (profilesFile.exists()) put("profiles", JSONArray(profilesFile.readText(Charsets.UTF_8)))
             if (gameStatsFile.exists()) put("gameStats", JSONObject(gameStatsFile.readText(Charsets.UTF_8)))
@@ -324,14 +331,49 @@ object DesktopStorage {
 
     fun importBackupDialog(): Boolean {
         val chooser = JFileChooser().apply {
-            dialogTitle = "Odak JSON Yedeğini İçe Aktar"
+            dialogTitle = "Odak Evrensel JSON Yedeğini İçe Aktar (Android veya PC)"
             fileFilter = FileNameExtensionFilter("JSON Yedek (*.json)", "json")
         }
         if (chooser.showOpenDialog(null) != JFileChooser.APPROVE_OPTION) return false
         return runCatching {
             val root = JSONObject(chooser.selectedFile.readText(Charsets.UTF_8))
-            if (!root.optString("format").startsWith("odak_desktop_backup")) return false
-            root.optJSONArray("history")?.let { historyFile.writeText(it.toString(2), Charsets.UTF_8) }
+            val fmt = root.optString("format", "")
+            if (fmt != "odak_universal_backup_v2" && !fmt.startsWith("odak_desktop_backup") && fmt != "odak_cpt_backup_v1") {
+                return false
+            }
+            val incoming = root.optJSONArray("sessions") ?: root.optJSONArray("history")
+            if (incoming != null) {
+                val normalized = JSONArray()
+                for (i in 0 until incoming.length()) {
+                    val o = incoming.optJSONObject(i) ?: continue
+                    normalized.put(
+                        JSONObject().apply {
+                            put("sessionId", o.optString("sessionId"))
+                            put("participantName", o.optString("participantName", "Katılımcı"))
+                            put("participantAge", o.optInt("participantAge", 18))
+                            put("participantGender", o.optString("participantGender", "Belirtilmedi"))
+                            put("participantBirthDate", o.optString("participantBirthDate", ""))
+                            put("targetSymbolLabel", o.optString("targetSymbolLabel", o.optString("targetSymbolName", "Dolu Yıldız")))
+                            put("ageFormLabel", o.optString("ageFormLabel", o.optString("ageForm", "Hızlı d-CPT Tarama")))
+                            put("timestampEpochMs", o.optLong("timestampEpochMs"))
+                            put("totalTrials", o.optInt("totalTrials", 80))
+                            put("targetHits", o.optInt("targetHits", 0))
+                            put("omissions", o.optInt("omissions", 0))
+                            put("commissions", o.optInt("commissions", 0))
+                            put("attentionScore", o.optDouble("attentionScore", o.optDouble("attention", 0.0)))
+                            put("timelinessScore", o.optDouble("timelinessScore", o.optDouble("timeliness", 0.0)))
+                            put("impulsivityScore", o.optDouble("impulsivityScore", o.optDouble("impulsivity", 0.0)))
+                            put("hyperactivityScore", o.optDouble("hyperactivityScore", o.optDouble("hyperactivity", 0.0)))
+                            put("meanRtMs", o.optDouble("meanRtMs", 0.0))
+                            put("dPrime", o.optDouble("dPrime", 0.0))
+                            put("criterionC", o.optDouble("criterionC", 0.0))
+                            put("validityLabel", o.optString("validityLabel", "GEÇERLİ OTURUM"))
+                            put("mostSensitiveChannel", o.optString("mostSensitiveChannel", "Dengeli"))
+                        }
+                    )
+                }
+                historyFile.writeText(normalized.toString(2), Charsets.UTF_8)
+            }
             root.optJSONObject("settings")?.let { settingsFile.writeText(it.toString(2), Charsets.UTF_8) }
             root.optJSONArray("profiles")?.let { profilesFile.writeText(it.toString(2), Charsets.UTF_8) }
             root.optJSONObject("gameStats")?.let { gameStatsFile.writeText(it.toString(2), Charsets.UTF_8) }

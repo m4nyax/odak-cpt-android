@@ -6,8 +6,7 @@ build/
 *.aab
 *.exe
 *.msi
-Odak-*-GitHub-Repo-Ready.zip
-Odak-*-Windows-Portable.zip
+*.zip
 
 # IDE / OS
 .idea/

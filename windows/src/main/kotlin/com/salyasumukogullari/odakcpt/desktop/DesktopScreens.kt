@@ -298,6 +298,8 @@ fun DesktopCalibrationScreen(
     onVolumeChange: (Float) -> Unit,
     focusLockEnabled: Boolean,
     onToggleFocusLock: (Boolean) -> Unit,
+    lockTargetSymbol: Boolean = false,
+    onToggleLockTarget: (Boolean) -> Unit = {},
     onTestSound: () -> Unit,
     onStartPractice: () -> Unit,
     onStartRealTest: () -> Unit,
@@ -389,6 +391,13 @@ fun DesktopCalibrationScreen(
                             }
                             Switch(checked = focusLockEnabled, onCheckedChange = onToggleFocusLock, colors = desktopSwitchColors())
                         }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Hedefi Sabitle (Karşılaştırma Modu)", color = StudioWhite, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                                Text("Sonraki testlerde aynı hedef şekille kıyaslama yap", color = StudioMuted, fontSize = 10.5.sp)
+                            }
+                            Switch(checked = lockTargetSymbol, onCheckedChange = onToggleLockTarget, colors = desktopSwitchColors())
+                        }
                     }
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -418,6 +427,8 @@ fun DesktopTestScreen(
     previousRecords: List<DesktopSessionRecord>,
     audioEngine: DesktopAudioEngine,
     registerKeyHandler: (((Long) -> Unit)?) -> Unit,
+    registerWrongKeyHandler: ((() -> Unit)?) -> Unit = {},
+    registerFocusLossHandler: ((() -> Unit)?) -> Unit = {},
     onCancel: () -> Unit,
     onFinishPractice: () -> Unit,
     onFinishReal: (DesktopSessionReport) -> Unit
@@ -450,6 +461,8 @@ fun DesktopTestScreen(
             val currentResponses = mutableListOf<DesktopResponseEvent>()
             val recordedTrials = mutableListOf<DesktopTrialRecord>()
             var distractorCounter = 0
+            var wrongKeyPresses = 0
+            var focusLossEvents = 0
         }
     }
 
@@ -487,7 +500,17 @@ fun DesktopTestScreen(
 
     DisposableEffect(Unit) {
         registerKeyHandler { nano -> handleInput(nano, fromKeyboard = true) }
-        onDispose { registerKeyHandler(null) }
+        registerWrongKeyHandler {
+            if (countdownNumber == 0 && !confirmExit) runtime.wrongKeyPresses++
+        }
+        registerFocusLossHandler {
+            if (countdownNumber == 0 && !confirmExit) runtime.focusLossEvents++
+        }
+        onDispose {
+            registerKeyHandler(null)
+            registerWrongKeyHandler(null)
+            registerFocusLossHandler(null)
+        }
     }
 
     LaunchedEffect(trials) {
@@ -622,7 +645,9 @@ fun DesktopTestScreen(
                 trials = runtime.recordedTrials.toList(),
                 totalDurationSec = elapsedSec,
                 preContext = preContext,
-                previousSessions = previousRecords
+                previousSessions = previousRecords,
+                wrongKeyPresses = runtime.wrongKeyPresses,
+                focusLossEvents = runtime.focusLossEvents
             )
             onFinishReal(report)
         }
@@ -739,6 +764,7 @@ fun DesktopReportScreen(
     statusMessage: String,
     onSavePdf: () -> Unit,
     onSaveCsv: () -> Unit,
+    onCopySummary: () -> Unit = {},
     onBack: () -> Unit
 ) {
     Box(modifier = Modifier.fillMaxSize().background(StudioBlack), contentAlignment = Alignment.TopCenter) {
@@ -768,6 +794,7 @@ fun DesktopReportScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DesktopPrimaryButton("PDF Kaydet", onClick = onSavePdf, height = 42.dp)
                     DesktopSecondaryButton("CSV Ham Veri", accent = true, onClick = onSaveCsv, height = 42.dp)
+                    DesktopSecondaryButton("Özeti Kopyala", onClick = onCopySummary, height = 42.dp)
                     DesktopSecondaryButton("Test Merkezi", onClick = onBack, height = 42.dp)
                 }
             }
@@ -797,7 +824,7 @@ fun DesktopReportScreen(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 DesktopMetricTile("Ayırt Edicilik (d')", String.format(Locale.US, "%.2f", report.sdt.dPrime), report.sdt.responseStyleLabel, accent = true, modifier = Modifier.weight(1.2f))
                 DesktopMetricTile("Ort. Tepki (RT)", "${report.meanReactionTimeMs.toInt()} ms", "SD ${report.sdReactionTimeMs.toInt()} ms • CV %${String.format(Locale.US, "%.1f", report.cvReactionTimePercent)}", modifier = Modifier.weight(1f))
-                DesktopMetricTile("Hatalar", "${report.omissionErrors} İhmal / ${report.commissionErrors} Dürtü", "${report.sdt.perseverationCount} öngörüsel • ${report.repeatHyperErrors} tekrarlı", modifier = Modifier.weight(1f))
+                DesktopMetricTile("Hatalar", "${report.omissionErrors} İhmal / ${report.commissionErrors} Dürtü", "${report.repeatHyperErrors} tekrarlı • ${report.wrongKeyErrors} yanlış tuş", modifier = Modifier.weight(1f))
                 DesktopMetricTile("Çeldirici Etkisi", report.distractorSensitivity.mostSensitiveChannel, "Yorgunluk: ${String.format(Locale.US, "%.1f", report.fatigueDropPercent)} puan", modifier = Modifier.weight(1.2f))
             }
 
@@ -948,8 +975,10 @@ fun DesktopHistoryScreen(
 fun DesktopPrivacyScreen(
     hasPin: Boolean,
     largeTextMode: Boolean,
+    minimizeToTray: Boolean = true,
     statusMessage: String,
     onToggleLargeText: (Boolean) -> Unit,
+    onToggleMinimizeToTray: (Boolean) -> Unit = {},
     onSavePin: (String?) -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
@@ -1021,9 +1050,13 @@ fun DesktopPrivacyScreen(
                                 Text("Büyük Yazı / Erişilebilirlik Modu", color = StudioWhite, fontSize = 12.5.sp)
                                 Switch(checked = largeTextMode, onCheckedChange = onToggleLargeText, colors = desktopSwitchColors())
                             }
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("Kapatınca Sistem Tepsisine Küçült", color = StudioWhite, fontSize = 12.5.sp)
+                                Switch(checked = minimizeToTray, onCheckedChange = onToggleMinimizeToTray, colors = desktopSwitchColors())
+                            }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                DesktopSecondaryButton("JSON Yedek Al", accent = true, onClick = onExportBackup, modifier = Modifier.weight(1f))
-                                DesktopSecondaryButton("Yedek İçe Aktar", onClick = onImportBackup, modifier = Modifier.weight(1f))
+                                DesktopSecondaryButton("Evrensel Yedek Al", accent = true, onClick = onExportBackup, modifier = Modifier.weight(1f))
+                                DesktopSecondaryButton("Android/PC İçe Aktar", onClick = onImportBackup, modifier = Modifier.weight(1f))
                             }
                             DesktopSecondaryButton(
                                 text = "TÜM YEREL VERİLERİ KALICI SİL",

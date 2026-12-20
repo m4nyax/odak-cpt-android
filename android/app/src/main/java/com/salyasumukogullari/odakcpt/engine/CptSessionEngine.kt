@@ -70,6 +70,13 @@ class CptSessionEngine(
     private val recordedTrials = mutableListOf<TrialRecord>()
     private var sessionStartUptimeMs: Long = 0L
     private var distractorCounter = 0
+    @Volatile private var wrongKeyCounter = 0
+    @Volatile private var focusLossCounter = 0
+
+    fun registerWrongKey() { if (_uiState.value.isRunning && _uiState.value.countdownNumber == 0) wrongKeyCounter++ }
+    fun registerFocusLoss() { if (_uiState.value.isRunning && _uiState.value.countdownNumber == 0) focusLossCounter++ }
+    fun getWrongKeyCount(): Int = wrongKeyCounter
+    fun getFocusLossCount(): Int = focusLossCounter
 
     @Volatile
     private var activeStageMode: DistractorMode = DistractorMode.NONE_START
@@ -83,6 +90,8 @@ class CptSessionEngine(
     ) {
         stopSession()
         recordedTrials.clear()
+        wrongKeyCounter = 0
+        focusLossCounter = 0
         activeTargetSymbol = targetSymbol
 
         testJob = scope.launch(Dispatchers.Default) {
