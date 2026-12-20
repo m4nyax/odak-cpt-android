@@ -16,7 +16,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Salyasümükoğulları Studio — Renkli Veri Görselleştirmeli 4 Sayfalık A4 PDF Rapor Motoru.
+ * SAYIN STUDIO — Renkli Veri Görselleştirmeli 4 Sayfalık A4 PDF Rapor Motoru.
  * - Dikkat: Mavi (#2563EB)
  * - Zamanlama: Zümrüt (#059669)
  * - Dürtü Kontrolü: Kehribar (#D97706)
@@ -37,7 +37,7 @@ object PdfReportGenerator {
 
     fun generatePdf(context: Context, report: SessionReport, colorblindSafeMode: Boolean = false): File {
         val dir = File(context.filesDir, "reports").apply { mkdirs() }
-        val file = File(dir, "OdakCPT_v45_Salyasumukogullari_${report.sessionId}.pdf")
+        val file = File(dir, "Odak_SayinStudio_${report.sessionId}.pdf")
         writeDocument(file, report, colorblindSafeMode)
         return file
     }
@@ -90,12 +90,11 @@ object PdfReportGenerator {
 
     private fun drawHeader(c: Canvas, title: String, subtitle: String, pageNum: Int) {
         c.drawRect(0f, 0f, PAGE_W.toFloat(), 80f, Paint().apply { color = Color.BLACK })
-        // İnce renkli stüdyo şeridi (Mavi + Kırmızı)
-        c.drawRect(0f, 76f, PAGE_W * 0.5f, 80f, Paint().apply { color = COL_BLUE })
-        c.drawRect(PAGE_W * 0.5f, 76f, PAGE_W.toFloat(), 80f, Paint().apply { color = COL_RED })
+        // İnce Elektrolit Volt Limon stüdyo şeridi
+        c.drawRect(0f, 76f, PAGE_W.toFloat(), 80f, Paint().apply { color = Color.parseColor("#D4FF00") })
 
-        c.drawText("SALYASÜMÜKOĞULLARI STUDIO  |  ODAK v2.0.0", MARGIN, 24f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#CBD5E1"); textSize = 8.5f; letterSpacing = 0.14f
+        c.drawText("SAYIN STUDIO  |  ODAK v2.1.0", MARGIN, 24f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#D4FF00"); textSize = 8.5f; letterSpacing = 0.14f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         })
         c.drawText(title, MARGIN, 48f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -113,7 +112,7 @@ object PdfReportGenerator {
     private fun drawFooter(c: Canvas, sessionId: String) {
         c.drawLine(MARGIN, PAGE_H - 36f, PAGE_W - MARGIN, PAGE_H - 36f, Paint().apply { color = COL_DARK; strokeWidth = 0.8f })
         c.drawText(
-            "SALYASÜMÜKOĞULLARI STUDIO • Odak Raporu • #$sessionId • Tek başına tıbbi tanı aracı değildir.",
+            "SAYIN STUDIO • Odak Raporu • #$sessionId • Tek başına tıbbi tanı aracı değildir.",
             MARGIN, PAGE_H - 20f,
             Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#64748B"); textSize = 7.8f }
         )
@@ -446,7 +445,7 @@ object PdfReportGenerator {
         c.drawText("YASAL VE KLİNİK SORUMLULUK BEYANI", MARGIN + 12f, warnTop + 18f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COL_RED; textSize = 9.2f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         })
-        val disclaimer = "Bu belge, Salyasümükoğulları Studio tarafından geliştirilen Odak uygulaması ile üretilmiş kişisel dikkat performansı öz-takip ve gözlem çıktısıdır. Tek başına tıbbi DEHB tanısı koymaz, tedavi veya ilaç dozu önerisi sunmaz. Kesin klinik değerlendirme için uzman hekime başvurunuz."
+        val disclaimer = "Bu belge, SAYIN STUDIO tarafından geliştirilen Odak uygulaması ile üretilmiş kişisel dikkat performansı öz-takip ve gözlem çıktısıdır. Tek başına tıbbi DEHB tanısı koymaz, tedavi veya ilaç dozu önerisi sunmaz. Kesin klinik değerlendirme için uzman hekime başvurunuz."
         var wy = warnTop + 34f
         wrapText(disclaimer, bodyP, PAGE_W - 2 * MARGIN - 24f).forEach { line ->
             c.drawText(line, MARGIN + 12f, wy, bodyP)

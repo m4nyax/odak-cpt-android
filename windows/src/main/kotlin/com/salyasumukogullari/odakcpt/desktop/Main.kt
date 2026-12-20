@@ -3,24 +3,21 @@ package com.salyasumukogullari.odakcpt.desktop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.input.key.Key
@@ -45,8 +42,8 @@ import java.net.URI
 
 fun main() = application {
     val windowState = rememberWindowState(
-        size = DpSize(1220.dp, 780.dp),
-        position = WindowPosition.Aligned(androidx.compose.ui.Alignment.Center)
+        size = DpSize(1280.dp, 820.dp),
+        position = WindowPosition.Aligned(Alignment.Center)
     )
     val audioEngine = remember { DesktopAudioEngine() }
     val ambientMixer = remember { DesktopAmbientMixer() }
@@ -55,19 +52,29 @@ fun main() = application {
 
     var screen by remember { mutableStateOf(DesktopScreen.SPLASH) }
     var records by remember { mutableStateOf(DesktopStorage.listRecords()) }
-    var lastReport by remember { mutableStateOf<DesktopSessionRecord?>(null) }
+    var savedProfiles by remember { mutableStateOf(DesktopStorage.listProfiles()) }
+    var hasPin by remember { mutableStateOf(DesktopStorage.hasParentPin()) }
+    var lastReport by remember { mutableStateOf<DesktopSessionReport?>(null) }
 
-    var participantName by remember { mutableStateOf("Katılımcı") }
+    var participantName by remember { mutableStateOf("") }
     var participantAge by remember { mutableStateOf("22") }
-    var participantGender by remember { mutableStateOf("Belirtilmedi") }
+    var participantGender by remember { mutableStateOf(DesktopGender.UNSPECIFIED) }
     var participantBirthDate by remember { mutableStateOf("") }
-    var selectedTarget by remember { mutableStateOf(DesktopStimulus.SOLID_STAR) }
-    var totalTrials by remember { mutableStateOf(40) }
+    var selectedForm by remember { mutableStateOf(DesktopAgeForm.ADULT_13_PLUS) }
+    var consentAccepted by remember { mutableStateOf(false) }
+    var preContext by remember { mutableStateOf(DesktopPreContext()) }
+    var selectedTarget by remember {
+        mutableStateOf(DesktopProtocolGenerator.pickNextTargetSymbol(settings.lastTargetSymbolName))
+    }
+    var customPracticeAudio by remember { mutableStateOf<List<DesktopAudio>>(emptyList()) }
+    var practiceReturnScreen by remember { mutableStateOf(DesktopScreen.CALIBRATION) }
+    var gameDistractorsEnabled by remember { mutableStateOf(false) }
+    var ambientActive by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("") }
     var pendingUpdate by remember { mutableStateOf<DesktopReleaseInfo?>(null) }
     var showQuickDump by remember { mutableStateOf(false) }
 
-    // Hardware key trigger callback for millisecond-precision Space / Enter test input
+    // Hardware key trigger callback for millisecond-precision Space / Enter d-CPT input
     var onTestKeyPress by remember { mutableStateOf<((Long) -> Unit)?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -83,14 +90,14 @@ fun main() = application {
             ambientMixer.release()
             exitApplication()
         },
-        title = "Odak v$APP_VERSION — Salyasümükoğulları Studio",
+        title = "Odak v$APP_VERSION — SAYIN STUDIO",
         state = windowState,
         icon = iconPainter,
         onPreviewKeyEvent = { ev ->
             if (ev.type == KeyEventType.KeyDown) {
                 when {
                     ev.isCtrlPressed && ev.key == Key.B -> {
-                        if (screen != DesktopScreen.TEST) {
+                        if (screen != DesktopScreen.TEST && screen != DesktopScreen.PRACTICE) {
                             showQuickDump = true
                             true
                         } else false
@@ -105,7 +112,7 @@ fun main() = application {
                     }
                     ev.key == Key.Spacebar || ev.key == Key.Enter -> {
                         val cb = onTestKeyPress
-                        if (screen == DesktopScreen.TEST && cb != null) {
+                        if ((screen == DesktopScreen.TEST || screen == DesktopScreen.PRACTICE) && cb != null) {
                             cb(System.nanoTime())
                             true
                         } else false
@@ -116,61 +123,158 @@ fun main() = application {
         }
     ) {
         LaunchedEffect(Unit) {
-            window.minimumSize = Dimension(960, 640)
+            window.minimumSize = Dimension(1024, 680)
             val res = DesktopUpdateChecker.check(skippedTag = settings.skippedVersionTag)
             res.onSuccess { if (it != null) pendingUpdate = it }
         }
 
-        MaterialTheme(
-            colorScheme = darkColorScheme(
-                primary = StudioWhite,
-                onPrimary = StudioBlack,
-                background = StudioBlack,
-                surface = StudioSurface,
-                onSurface = StudioWhite
-            )
-        ) {
+        MaterialTheme(colorScheme = DesktopVoltColorScheme) {
             Surface(modifier = Modifier.fillMaxSize().background(StudioBlack), color = StudioBlack) {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                val showSidebar = screen !in setOf(DesktopScreen.SPLASH, DesktopScreen.TEST, DesktopScreen.PRACTICE)
+
+                Row(modifier = Modifier.fillMaxSize()) {
+                    if (showSidebar) {
+                        DesktopSideNavRail(
+                            current = screen,
+                            ambientActive = ambientActive,
+                            onSelect = { target ->
+                                statusMessage = ""
+                                if (target == DesktopScreen.HISTORY) {
+                                    records = DesktopStorage.listRecords()
+                                    hasPin = DesktopStorage.hasParentPin()
+                                }
+                                screen = target
+                            },
+                            onOpenQuickDump = { showQuickDump = true }
+                        )
+                    }
+
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                         when (screen) {
                             DesktopScreen.SPLASH -> DesktopSplashScreen { screen = DesktopScreen.TODAY }
 
                             DesktopScreen.TODAY -> DesktopTodayScreen(
                                 onOpenFocus = { screen = DesktopScreen.FOCUS },
                                 onOpenTest = { screen = DesktopScreen.HOME },
-                                onOpenTrends = { records = DesktopStorage.listRecords(); screen = DesktopScreen.TRENDS },
-                                onOpenDistractorLab = { screen = DesktopScreen.DISTRACTOR_LAB }
+                                onOpenTrends = { records = DesktopStorage.listRecords(); screen = DesktopScreen.TRENDS }
                             )
 
-                            DesktopScreen.FOCUS -> DesktopFocusZoneScreen(mixer = ambientMixer)
+                            DesktopScreen.FOCUS -> DesktopFocusZoneScreen(
+                                mixer = ambientMixer,
+                                onAmbientStateChanged = { ambientActive = it }
+                            )
 
                             DesktopScreen.HOME -> DesktopHomeScreen(
                                 name = participantName,
                                 onName = { participantName = it },
                                 age = participantAge,
-                                onAge = { if (it.all(Char::isDigit) && it.length <= 3) participantAge = it },
+                                onAge = { participantAge = it },
                                 gender = participantGender,
                                 onGender = { participantGender = it },
                                 birthDate = participantBirthDate,
-                                onBirthDate = { participantBirthDate = it },
-                                target = selectedTarget,
-                                onTarget = { selectedTarget = it },
-                                trialCount = totalTrials,
-                                onTrialCount = { totalTrials = it },
-                                volume = settings.distractorVolume,
-                                onVolume = { v ->
+                                onBirthDate = { dob, computedAge ->
+                                    participantBirthDate = dob
+                                    if (computedAge != null && computedAge in 1..120) {
+                                        participantAge = computedAge.toString()
+                                        if (selectedForm != DesktopAgeForm.QUICK_SCREENING) {
+                                            selectedForm = if (computedAge <= 12) DesktopAgeForm.CHILD_6_12 else DesktopAgeForm.ADULT_13_PLUS
+                                        }
+                                    }
+                                },
+                                selectedForm = selectedForm,
+                                onFormSelect = { selectedForm = it },
+                                consentAccepted = consentAccepted,
+                                onConsentChange = { consentAccepted = it },
+                                savedProfiles = savedProfiles,
+                                onSelectProfile = { p ->
+                                    participantName = p.name
+                                    participantGender = p.gender
+                                    participantBirthDate = p.birthDate
+                                    participantAge = p.age.toString()
+                                    if (selectedForm != DesktopAgeForm.QUICK_SCREENING) {
+                                        selectedForm = if (p.age <= 12) DesktopAgeForm.CHILD_6_12 else DesktopAgeForm.ADULT_13_PLUS
+                                    }
+                                },
+                                onSaveCurrentProfile = {
+                                    DesktopStorage.saveProfile(
+                                        DesktopParticipantProfile(
+                                            name = participantName,
+                                            gender = participantGender,
+                                            birthDate = participantBirthDate,
+                                            age = participantAge.toIntOrNull() ?: 22
+                                        )
+                                    )
+                                    savedProfiles = DesktopStorage.listProfiles()
+                                },
+                                onDeleteProfile = { id ->
+                                    DesktopStorage.deleteProfile(id)
+                                    savedProfiles = DesktopStorage.listProfiles()
+                                },
+                                colorblindSafeMode = settings.colorblindSafeMode,
+                                onToggleColorblind = { en ->
+                                    settings = settings.copy(colorblindSafeMode = en)
+                                    DesktopStorage.saveSettings(settings)
+                                },
+                                targetPreview = selectedTarget,
+                                onGoCalibration = { screen = DesktopScreen.CALIBRATION }
+                            )
+
+                            DesktopScreen.CALIBRATION -> DesktopCalibrationScreen(
+                                selectedForm = selectedForm,
+                                targetSymbol = selectedTarget,
+                                onSelectTargetSymbol = { selectedTarget = it },
+                                onCycleTargetSymbol = { selectedTarget = DesktopProtocolGenerator.cycleNextTargetSymbol(selectedTarget) },
+                                preContext = preContext,
+                                onContextChange = { preContext = it },
+                                distractorVolume = settings.distractorVolume,
+                                onVolumeChange = { v ->
                                     settings = settings.copy(distractorVolume = v)
                                     audioEngine.volume = v
                                     DesktopStorage.saveSettings(settings)
                                 },
-                                onTestSound = { audioEngine.playRandom() },
-                                onOpenGames = { screen = DesktopScreen.GAMES_GATE },
-                                onOpenDistractorLab = { screen = DesktopScreen.DISTRACTOR_LAB },
-                                onStartTest = {
+                                focusLockEnabled = settings.focusLock,
+                                onToggleFocusLock = { en ->
+                                    settings = settings.copy(focusLock = en)
+                                    DesktopStorage.saveSettings(settings)
+                                },
+                                onTestSound = { audioEngine.playAgeMatchedRandom(selectedForm.isChildPack) },
+                                onStartPractice = {
+                                    customPracticeAudio = emptyList()
+                                    practiceReturnScreen = DesktopScreen.CALIBRATION
+                                    screen = DesktopScreen.PRACTICE
+                                },
+                                onStartRealTest = {
+                                    settings = settings.copy(lastTargetSymbolName = selectedTarget.name)
+                                    DesktopStorage.saveSettings(settings)
+                                    customPracticeAudio = emptyList()
                                     windowState.placement = WindowPlacement.Fullscreen
                                     screen = DesktopScreen.TEST
-                                }
+                                },
+                                onBack = { screen = DesktopScreen.HOME }
+                            )
+
+                            DesktopScreen.PRACTICE -> DesktopTestScreen(
+                                participantName = participantName.ifBlank { "Katılımcı" },
+                                participantAge = participantAge.toIntOrNull() ?: 22,
+                                participantGender = participantGender,
+                                participantBirthDate = participantBirthDate,
+                                ageForm = selectedForm,
+                                target = selectedTarget,
+                                preContext = preContext,
+                                isPractice = true,
+                                customAudioPool = customPracticeAudio,
+                                previousRecords = records,
+                                audioEngine = audioEngine,
+                                registerKeyHandler = { onTestKeyPress = it },
+                                onCancel = {
+                                    onTestKeyPress = null
+                                    screen = practiceReturnScreen
+                                },
+                                onFinishPractice = {
+                                    onTestKeyPress = null
+                                    screen = practiceReturnScreen
+                                },
+                                onFinishReal = {}
                             )
 
                             DesktopScreen.TEST -> DesktopTestScreen(
@@ -178,21 +282,27 @@ fun main() = application {
                                 participantAge = participantAge.toIntOrNull() ?: 22,
                                 participantGender = participantGender,
                                 participantBirthDate = participantBirthDate,
+                                ageForm = selectedForm,
                                 target = selectedTarget,
-                                totalTrials = totalTrials,
+                                preContext = preContext,
+                                isPractice = false,
+                                previousRecords = records,
                                 audioEngine = audioEngine,
-                                registerKeyHandler = { handler -> onTestKeyPress = handler },
+                                registerKeyHandler = { onTestKeyPress = it },
                                 onCancel = {
                                     onTestKeyPress = null
                                     windowState.placement = WindowPlacement.Floating
-                                    screen = DesktopScreen.HOME
+                                    screen = DesktopScreen.CALIBRATION
                                 },
-                                onFinish = { record ->
+                                onFinishPractice = {},
+                                onFinishReal = { report ->
                                     onTestKeyPress = null
                                     windowState.placement = WindowPlacement.Floating
-                                    DesktopStorage.saveRecord(record)
+                                    val archiveRec = DesktopCptScoringEngine.toArchiveRecord(report)
+                                    DesktopStorage.saveRecord(archiveRec)
                                     records = DesktopStorage.listRecords()
-                                    lastReport = record
+                                    lastReport = report
+                                    selectedTarget = DesktopProtocolGenerator.pickNextTargetSymbol(report.targetSymbol.name)
                                     screen = DesktopScreen.REPORT
                                 }
                             )
@@ -201,11 +311,15 @@ fun main() = application {
                                 val rep = lastReport
                                 if (rep != null) {
                                     DesktopReportScreen(
-                                        record = rep,
+                                        report = rep,
                                         statusMessage = statusMessage,
                                         onSavePdf = {
-                                            val f = DesktopPdfExporter.saveSingleSessionDialog(rep)
-                                            statusMessage = if (f != null) "PDF kaydedildi: ${f.name}" else "Kaydetme iptal edildi."
+                                            val f = DesktopPdfExporter.saveFullReportDialog(rep)
+                                            statusMessage = if (f != null) "PDF kaydedildi: ${f.name}" else "PDF kaydetme iptal edildi."
+                                        },
+                                        onSaveCsv = {
+                                            val f = DesktopCsvExporter.saveTrialsCsvDialog(rep)
+                                            statusMessage = if (f != null) "CSV kaydedildi: ${f.name}" else "CSV kaydetme iptal edildi."
                                         },
                                         onBack = { statusMessage = ""; screen = DesktopScreen.HOME }
                                     )
@@ -214,17 +328,24 @@ fun main() = application {
 
                             DesktopScreen.HISTORY -> DesktopHistoryScreen(
                                 records = records,
+                                hasPin = hasPin,
+                                onVerifyPin = { DesktopStorage.verifyParentPin(it) },
                                 statusMessage = statusMessage,
                                 onOpenTrends = { records = DesktopStorage.listRecords(); screen = DesktopScreen.TRENDS },
                                 onSaveSinglePdf = { r ->
                                     val f = DesktopPdfExporter.saveSingleSessionDialog(r)
-                                    statusMessage = if (f != null) "PDF kaydedildi: ${f.name}" else ""
+                                    statusMessage = if (f != null) "Arşiv PDF kaydedildi: ${f.name}" else ""
                                 },
                                 onSaveComparisonPdf = {
                                     if (records.size >= 2) {
                                         val f = DesktopPdfExporter.saveComparisonDialog(records[0], records[1])
-                                        statusMessage = if (f != null) "Karşılaştırmalı PDF: ${f.name}" else ""
+                                        statusMessage = if (f != null) "Karşılaştırmalı PDF kaydedildi: ${f.name}" else ""
                                     }
+                                },
+                                onDeleteRecord = { id ->
+                                    DesktopStorage.deleteRecord(id)
+                                    records = DesktopStorage.listRecords()
+                                    statusMessage = "Oturum silindi."
                                 }
                             )
 
@@ -235,51 +356,83 @@ fun main() = application {
 
                             DesktopScreen.DISTRACTOR_LAB -> DesktopDistractorLabScreen(
                                 audioEngine = audioEngine,
+                                onStartCustomPractice = { pool ->
+                                    customPracticeAudio = pool
+                                    practiceReturnScreen = DesktopScreen.DISTRACTOR_LAB
+                                    screen = DesktopScreen.PRACTICE
+                                },
                                 onBack = { screen = DesktopScreen.HOME }
                             )
 
                             DesktopScreen.GAMES_GATE -> DesktopGamesGateScreen(
+                                hasCompletedTest = records.isNotEmpty(),
+                                onGoToTest = { screen = DesktopScreen.HOME },
                                 onEnter = { screen = DesktopScreen.GAMES },
-                                onBack = { screen = DesktopScreen.HOME }
+                                onBack = { screen = DesktopScreen.TODAY }
                             )
 
                             DesktopScreen.GAMES -> DesktopGamesHubScreen(
-                                onBack = { screen = DesktopScreen.HOME }
+                                audioEngine = audioEngine,
+                                distractorsEnabled = gameDistractorsEnabled,
+                                onToggleDistractors = { gameDistractorsEnabled = it },
+                                onBack = { screen = DesktopScreen.TODAY }
+                            )
+
+                            DesktopScreen.PRIVACY -> DesktopPrivacyScreen(
+                                hasPin = hasPin,
+                                largeTextMode = settings.largeTextMode,
+                                statusMessage = statusMessage,
+                                onToggleLargeText = { en ->
+                                    settings = settings.copy(largeTextMode = en)
+                                    DesktopStorage.saveSettings(settings)
+                                },
+                                onSavePin = { pin ->
+                                    DesktopStorage.setParentPin(pin)
+                                    hasPin = DesktopStorage.hasParentPin()
+                                    statusMessage = if (hasPin) "4 haneli arşiv PIN'i kaydedildi." else "Arşiv PIN kilidi kaldırıldı."
+                                },
+                                onExportBackup = {
+                                    val f = DesktopStorage.exportBackupDialog()
+                                    statusMessage = if (f != null) "JSON yedek kaydedildi: ${f.name}" else "Yedekleme iptal edildi."
+                                },
+                                onImportBackup = {
+                                    val ok = DesktopStorage.importBackupDialog()
+                                    if (ok) {
+                                        records = DesktopStorage.listRecords()
+                                        savedProfiles = DesktopStorage.listProfiles()
+                                        settings = DesktopStorage.loadSettings()
+                                        hasPin = DesktopStorage.hasParentPin()
+                                        statusMessage = "Yedek başarıyla geri yüklendi."
+                                    } else {
+                                        statusMessage = "Geçerli yedek dosyası seçilmedi."
+                                    }
+                                },
+                                onWipeAll = {
+                                    DesktopStorage.wipeAllUserData()
+                                    records = emptyList()
+                                    savedProfiles = emptyList()
+                                    lastReport = null
+                                    hasPin = false
+                                    settings = DesktopSettings()
+                                    statusMessage = "Tüm yerel veriler kalıcı olarak silindi."
+                                }
                             )
 
                             DesktopScreen.STUDIO -> DesktopStudioScreen(
                                 statusMessage = statusMessage,
                                 onCheckUpdate = {
                                     scope.launch {
-                                        statusMessage = "Kontrol ediliyor..."
+                                        statusMessage = "Güncellemeler kontrol ediliyor..."
                                         val res = DesktopUpdateChecker.check(ignoreSkipped = true)
                                         res.onSuccess { info ->
                                             if (info != null) { pendingUpdate = info; statusMessage = "" }
-                                            else statusMessage = "Güncelsiniz (v$APP_VERSION)."
+                                            else statusMessage = "En güncel sürümü kullanıyorsunuz (v$APP_VERSION)."
                                         }.onFailure {
                                             statusMessage = "GitHub erişimi yok."
                                         }
                                     }
                                 }
                             )
-                        }
-                    }
-
-                    val showNav = screen in setOf(
-                        DesktopScreen.TODAY,
-                        DesktopScreen.FOCUS,
-                        DesktopScreen.HOME,
-                        DesktopScreen.HISTORY,
-                        DesktopScreen.TRENDS,
-                        DesktopScreen.DISTRACTOR_LAB,
-                        DesktopScreen.GAMES_GATE,
-                        DesktopScreen.STUDIO
-                    )
-                    if (showNav) {
-                        DesktopBottomNavBar(current = screen) { target ->
-                            statusMessage = ""
-                            if (target == DesktopScreen.HISTORY) records = DesktopStorage.listRecords()
-                            screen = target
                         }
                     }
                 }
@@ -296,11 +449,12 @@ fun main() = application {
                     AlertDialog(
                         onDismissRequest = { pendingUpdate = null },
                         containerColor = StudioSurface,
-                        title = { Text("Yeni Sürüm: ${upd.versionTag}", color = StudioWhite, fontWeight = FontWeight.Black) },
+                        title = { Text("Yeni Sürüm: ${upd.versionTag}", color = VoltLemon, fontWeight = FontWeight.Black) },
                         text = { Text(upd.notes.take(400), color = StudioSilver, fontSize = 12.sp) },
                         confirmButton = {
-                            Button(
-                                colors = ButtonDefaults.buttonColors(containerColor = StudioWhite, contentColor = StudioBlack),
+                            DesktopPrimaryButton(
+                                text = if (upd.exeDownloadUrl.isNullOrBlank()) "GitHub'da Aç" else "İndir ve Kur",
+                                height = 38.dp,
                                 onClick = {
                                     if (upd.exeDownloadUrl.isNullOrBlank()) {
                                         runCatching { Desktop.getDesktop().browse(URI(upd.releasePageUrl)) }
@@ -312,7 +466,7 @@ fun main() = application {
                                         }
                                     }
                                 }
-                            ) { Text(if (upd.exeDownloadUrl.isNullOrBlank()) "GitHub'da Aç" else "İndir ve Kur") }
+                            )
                         },
                         dismissButton = {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

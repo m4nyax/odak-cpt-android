@@ -266,10 +266,10 @@ fun GamesHubScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "SALYASÜMÜKOĞULLARI STUDIO",
-                            color = StudioMuted,
+                            "SAYIN STUDIO",
+                            color = VoltLemon,
                             fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.6.sp
                         )
                         Text(
@@ -319,7 +319,7 @@ fun GamesHubScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(StudioWhite, RoundedCornerShape(14.dp))
+                        .background(VoltLemon, RoundedCornerShape(14.dp))
                         .clickable {
                             guideSelected = null
                             guideOpen = true
@@ -339,7 +339,7 @@ fun GamesHubScreen(
                                 .background(StudioBlack, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("?", color = StudioWhite, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                            Text("?", color = VoltLemon, fontSize = 20.sp, fontWeight = FontWeight.Black)
                         }
                         Column {
                             Text(

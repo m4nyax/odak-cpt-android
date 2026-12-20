@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "com.salyasumukogullari.odak"
-version = "2.0.0"
+version = "2.1.0"
 
 kotlin {
     jvmToolchain(17)
@@ -27,10 +27,10 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Msi)
             packageName = "Odak"
-            packageVersion = "2.0.0"
-            description = "Salyasümükogullari Studio — Odak v2.0.0 DEHB Destek ve Dikkat Platformu"
-            vendor = "Salyasumukogullari Studio"
-            copyright = "Copyright (c) 2026 Salyasumukogullari Studio. Tum haklari saklidir."
+            packageVersion = "2.1.0"
+            description = "SAYIN STUDIO — Odak v2.1.0 DEHB Destek ve d-CPT Dikkat Platformu"
+            vendor = "SAYIN STUDIO"
+            copyright = "Copyright (c) 2026 SAYIN STUDIO. Tum haklari saklidir."
             includeAllModules = false
             modules(
                 "java.desktop",
@@ -42,7 +42,7 @@ compose.desktop {
             windows {
                 iconFile.set(project.file("src/main/resources/images/odak_cpt.ico"))
                 menu = true
-                menuGroup = "Salyasumukogullari Studio"
+                menuGroup = "SAYIN STUDIO"
                 shortcut = true
                 dirChooser = true
                 perUserInstall = true

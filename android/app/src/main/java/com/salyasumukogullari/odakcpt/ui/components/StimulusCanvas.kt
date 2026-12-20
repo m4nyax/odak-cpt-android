@@ -25,6 +25,7 @@ import com.salyasumukogullari.odakcpt.model.StimulusSymbol
 import com.salyasumukogullari.odakcpt.ui.theme.StudioBorderStrong
 import com.salyasumukogullari.odakcpt.ui.theme.StudioSurface
 import com.salyasumukogullari.odakcpt.ui.theme.StudioWhite
+import com.salyasumukogullari.odakcpt.ui.theme.VoltLemon
 import kotlin.math.*
 
 /**
@@ -36,18 +37,19 @@ import kotlin.math.*
 fun StimulusCardView(
     symbol: StimulusSymbol,
     cardSize: Dp = 204.dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    highlightBorder: Boolean = false
 ) {
     Box(
         modifier = modifier
             .size(cardSize)
             .background(
                 brush = Brush.verticalGradient(
-                    listOf(Color(0xFF1A1A1A), StudioSurface, Color(0xFF0A0A0A))
+                    listOf(Color(0xFF1A1A20), StudioSurface, Color(0xFF0A0A0D))
                 ),
                 shape = RoundedCornerShape(28.dp)
             )
-            .border(2.2.dp, StudioBorderStrong, RoundedCornerShape(28.dp)),
+            .border(2.2.dp, if (highlightBorder) VoltLemon else StudioBorderStrong, RoundedCornerShape(28.dp)),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.size(cardSize * 0.68f)) {

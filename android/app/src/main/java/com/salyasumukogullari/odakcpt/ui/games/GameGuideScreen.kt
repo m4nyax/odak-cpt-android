@@ -48,9 +48,9 @@ fun GameGuideScreen(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     "OYUN REHBERİ",
-                    color = StudioMuted,
+                    color = VoltLemon,
                     fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 1.6.sp
                 )
                 Text(
@@ -125,8 +125,8 @@ private fun GuideChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(if (selected) StudioWhite else StudioSurface)
-            .border(1.dp, if (selected) StudioWhite else StudioBorderStrong, RoundedCornerShape(20.dp))
+            .background(if (selected) VoltLemon else StudioSurface)
+            .border(1.dp, if (selected) VoltLemon else StudioBorderStrong, RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 7.dp)
     ) {
@@ -161,10 +161,11 @@ private fun GuideGameCard(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .background(StudioWhite, RoundedCornerShape(10.dp)),
+                    .background(VoltLemonSurface, RoundedCornerShape(10.dp))
+                    .border(1.dp, VoltLemonBorder, RoundedCornerShape(10.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(game.badge, color = StudioBlack, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                Text(game.badge, color = VoltLemon, fontSize = 12.sp, fontWeight = FontWeight.Black)
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(game.title, color = StudioWhite, fontSize = 16.sp, fontWeight = FontWeight.Black)
@@ -235,8 +236,8 @@ private fun GuideGameCard(
         Button(
             onClick = onAction,
             modifier = Modifier.fillMaxWidth().height(44.dp),
-            shape = RoundedCornerShape(10.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = StudioWhite, contentColor = StudioBlack)
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = VoltLemon, contentColor = StudioBlack)
         ) {
             Text(buttonLabel, fontWeight = FontWeight.Black, fontSize = 13.sp)
         }

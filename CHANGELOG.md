@@ -1,19 +1,19 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
-## [2.0.0] — 2026-12-20
-### Eklendi
-- Uygulama adı **Odak** olarak güncellendi (Salyasümükoğulları Studio).
-- **Android + Windows Tam DEHB Süiti:**
-  - `Bugün` sekmesi: 10 saniyelik check-in (uyku, kafein, stres, enerji), esnek haftalık ritim, Akıl Boşaltma (Brain Dump) ve Mikro Adım Görev Parçalayıcı.
-  - `Odaklan` sekmesi: Görsel zamanlayıcı (`5/10/15/25/45 dk`), 4 kanallı çevrimdışı ortam sesi mikseri (`ambient_brown_noise.wav`, `ambient_pink_noise.wav`, `ambient_white_noise.wav`, `ambient_soft_rain.wav`) ve 60 sn 4-4-4-4 kutu nefesi.
-- **Windows v2.0.0 Parite Yükseltmesi:**
-  - 5 sekmeli monokrom alt navigasyon (`Bugün`, `Odaklan`, `Test`, `Arşiv`, `Stüdyo`).
-  - Basit daire çeldiriciler yerine katmanlı vektör + 3D perspektifli 6 görsel çeldirici (`DesktopDistractors.kt`).
-  - 10 hedef şeklin tamamı (`5 + 5` düzen).
-  - **6 Odak Oyunu** merkezi (`Eriksen Flanker 3×5`, `Go/No-Go`, `Sayı Dizisi`, `Stroop`, `Görsel Arama`, `Ritim Sabrı`).
-  - **Çeldirici Laboratuvarı** ve **`7g / 30g / Tümü` Trend Grafiği**.
-  - Her ekrandan anında Hızlı Akıl Boşaltma için **`Ctrl+B`** kısayolu.
-- GitHub Actions workflow (`build-and-release.yml`) **Odak v2.0.0** artifact ve portable ZIP yolu (`app/Odak/*`) ile güncellendi.
+## [2.1.0] — SAYIN STUDIO & Tam PC Portu Eşitliği
+### Marka & Tasarım Sistemi
+- Tüm görünür stüdyo imzaları **SAYIN STUDIO** olarak güncellendi.
+- Monokrom siyah-beyaz tema, KYKTagram ekosistemindeki **Siyah • Beyaz • Elektrolit Volt Limon (`#D4FF00`)** paletine yükseltildi.
+- Android ve Windows için ortak bileşen/tema sistemi (`OdakDesignSystem.kt`, `DesktopTheme.kt`) eklendi.
 
-## [1.0.0] — 2026-12-19
-- İlk kararlı Odak-CPT Android + Windows sürümü (yeşil CI commit `f3bfd94`).
+### Windows PC Portu (Mobille %100 Özellik Eşitliği)
+- Alt menü yerine gerçek **Masaüstü Sol Yan Menüsü (Sidebar Rail)** eklendi.
+- Basit rastgele deneme yapısı kaldırılıp Android ile birebir **8 Aşamalı Stage-Invariant d-CPT Protokolü** (Çocuk 6–12, Ergen/Yetişkin 13+, Hızlı Tarama 80) ve tam psikometrik skorlama motoru (`d'`, `c`, EVI, RCI, 8 aşama eğrisi) entegre edildi.
+- **Kalibrasyon & Alıştırma**, **16 Görsel + 20 WAV Ses Çeldirici**, **CSV Ham Veri Dışa Aktarımı**, **Çoklu Profil**, **SHA-256 PIN Kilidi**, **JSON Yedekleme/Geri Yükleme** ve **KVKK/Gizlilik** ekranları PC'ye eklendi.
+- 6 Odak Oyunu (Schulte 5×5, Flanker, Stroop, İz Sürme A&B, Sıra Hafızası, PVT Refleks) + **Nasıl Oynanır? Rehberi** + rekor/seri takibi ve klavye kısayolları eklendi.
+- `Odaklan` ekranına animasyonlu **4-4-4-4 Kutu Nefesi** halkası ve `Trendler` ekranına çoklu çizgi + RT grafiği eklendi.
+
+### Android İyileştirmeleri & Düzeltmeler
+- Test (`Home`) ekranındaki tekrar eden Arşiv/Stüdyo karmaşası temizlendi; Bugün, Odaklan, Test, Kalibrasyon, Rapor, Arşiv, Trendler, Oyunlar ve Stüdyo ekranları yenilendi.
+- Çeldirici Laboratuvarı'ndaki 20 ses klibi sayısı ve özel ses havuzu seçimi düzeltildi.
+- Alıştırma geri bildirimindeki sabit hedef simge metni dinamik hale getirildi.

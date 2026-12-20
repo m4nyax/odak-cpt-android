@@ -12,7 +12,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,9 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,28 +34,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.salyasumukogullari.odakcpt.data.AdhdSuiteStorage
 import com.salyasumukogullari.odakcpt.engine.AmbientChannel
 import com.salyasumukogullari.odakcpt.engine.AmbientSoundMixer
-import com.salyasumukogullari.odakcpt.ui.theme.StudioBlack
-import com.salyasumukogullari.odakcpt.ui.theme.StudioBorder
-import com.salyasumukogullari.odakcpt.ui.theme.StudioMuted
-import com.salyasumukogullari.odakcpt.ui.theme.StudioSilver
-import com.salyasumukogullari.odakcpt.ui.theme.StudioSurface
-import com.salyasumukogullari.odakcpt.ui.theme.StudioWhite
+import com.salyasumukogullari.odakcpt.ui.components.OdakCard
+import com.salyasumukogullari.odakcpt.ui.components.OdakPillChip
+import com.salyasumukogullari.odakcpt.ui.components.OdakPrimaryButton
+import com.salyasumukogullari.odakcpt.ui.components.OdakSecondaryButton
+import com.salyasumukogullari.odakcpt.ui.components.OdakSectionLabel
+import com.salyasumukogullari.odakcpt.ui.components.odakSliderColors
+import com.salyasumukogullari.odakcpt.ui.theme.*
 import kotlinx.coroutines.delay
+import java.util.Locale
 
 /**
- * Odak v2.0.0 — "Odaklan" Zaman Körlüğü & Duyusal Regülasyon Alanı:
- * - Eriyen görsel dairesel zamanlayıcı (10 / 15 / 25 / 45 dk + 5 dk mola)
- * - 4 kanallı çevrimdışı Ses Mikseri (Kahverengi / Pembe / Beyaz gürültü + Hafif Yağmur)
- * - 60 saniyelik kutu nefes (4-4-4-4) sakinleşme kartı
+ * Odak v2.1.0 — SAYIN STUDIO "Odaklan" Zaman Körlüğü & Duyusal Regülasyon Alanı.
  */
 @Composable
 fun FocusZoneScreen(
@@ -105,10 +100,10 @@ fun FocusZoneScreen(
         else -> "BEKLE (4 sn)"
     }
     val breathScale = when {
-        breathCycle < 0.25f -> 0.55f + (breathCycle / 0.25f) * 0.40f
-        breathCycle < 0.50f -> 0.95f
-        breathCycle < 0.75f -> 0.95f - ((breathCycle - 0.50f) / 0.25f) * 0.40f
-        else -> 0.55f
+        breathCycle < 0.25f -> 0.54f + (breathCycle / 0.25f) * 0.40f
+        breathCycle < 0.50f -> 0.94f
+        breathCycle < 0.75f -> 0.94f - ((breathCycle - 0.50f) / 0.25f) * 0.40f
+        else -> 0.54f
     }
 
     Column(
@@ -116,120 +111,114 @@ fun FocusZoneScreen(
             .fillMaxSize()
             .background(StudioBlack)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column {
-                Text("ODAKLAN", color = StudioWhite, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = 1.6.sp)
-                Text("Zamanı gör, gürültüyü dengele.", color = StudioMuted, fontSize = 11.5.sp)
+                Text("SAYIN STUDIO • ODAK", color = VoltLemon, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.6.sp)
+                Text("ODAKLAN", color = StudioWhite, fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 1.6.sp)
             }
-            OutlinedButton(
-                onClick = { breathingMode = !breathingMode },
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Text(if (breathingMode) "Zamanlayıcı" else "Nefes Modu", color = StudioWhite, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-            }
+            OdakPillChip(if (breathingMode) "Zamanlayıcı" else "Nefes Modu", breathingMode, { breathingMode = !breathingMode })
         }
 
-        // Visual melting timer OR 60s Calm Breathing Card
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(StudioSurface, RoundedCornerShape(20.dp))
-                .border(1.dp, StudioBorder, RoundedCornerShape(20.dp))
-                .padding(vertical = 24.dp, horizontal = 18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+        // Visual Melting Timer OR 4-4-4-4 Breathing Card
+        OdakCard(padding = 22.dp, spacing = 16.dp) {
             if (breathingMode) {
-                Box(modifier = Modifier.size(190.dp), contentAlignment = Alignment.Center) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val r = (size.minDimension / 2f) * breathScale
-                        drawCircle(color = Color.White.copy(alpha = 0.14f), radius = size.minDimension / 2f - 6f)
-                        drawCircle(color = Color.White.copy(alpha = 0.90f), radius = r, style = Stroke(width = 3.dp.toPx()))
+                OdakSectionLabel("4-4-4-4 KUTU NEFESİ", trailing = "AKTİF")
+                Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                    Box(modifier = Modifier.size(204.dp), contentAlignment = Alignment.Center) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val maxR = size.minDimension / 2f - 6f
+                            val r = maxR * breathScale
+                            drawCircle(color = VoltLemon.copy(alpha = 0.08f), radius = maxR)
+                            drawCircle(color = VoltLemon.copy(alpha = 0.18f), radius = r)
+                            drawCircle(color = VoltLemon, radius = r, style = Stroke(width = 3.5.dp.toPx()))
+                        }
+                        Text(breathLabel, color = VoltLemon, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                     }
-                    Text(breathLabel, color = StudioWhite, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                 }
-                Text("Aşırı uyarılma anında 4–5 tur kutu nefes zihni sakinleştirir.", color = StudioSilver, fontSize = 11.5.sp)
+                Text(
+                    "Aşırı uyarılma anında 4–5 tur kutu nefesi zihni hızla sakinleştirir.",
+                    color = StudioSilver,
+                    fontSize = 11.5.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
             } else {
-                Box(modifier = Modifier.size(200.dp), contentAlignment = Alignment.Center) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val stroke = 10.dp.toPx()
-                        val d = size.minDimension - stroke
-                        drawArc(
-                            color = Color.White.copy(alpha = 0.14f),
-                            startAngle = -90f,
-                            sweepAngle = 360f,
-                            useCenter = false,
-                            topLeft = Offset(stroke / 2f, stroke / 2f),
-                            size = Size(d, d),
-                            style = Stroke(width = stroke, cap = StrokeCap.Round)
-                        )
-                        drawArc(
-                            color = Color.White,
-                            startAngle = -90f,
-                            sweepAngle = 360f * fraction,
-                            useCenter = false,
-                            topLeft = Offset(stroke / 2f, stroke / 2f),
-                            size = Size(d, d),
-                            style = Stroke(width = stroke, cap = StrokeCap.Round)
+                OdakSectionLabel("GÖRSEL ZAMANLAYICI", trailing = if (running) "ÇALIŞIYOR" else "HAZIR")
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Box(modifier = Modifier.size(204.dp), contentAlignment = Alignment.Center) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val stroke = 11.dp.toPx()
+                            val d = size.minDimension - stroke
+                            drawArc(
+                                color = StudioSurfaceAlt,
+                                startAngle = -90f,
+                                sweepAngle = 360f,
+                                useCenter = false,
+                                topLeft = Offset(stroke / 2f, stroke / 2f),
+                                size = Size(d, d),
+                                style = Stroke(width = stroke, cap = StrokeCap.Round)
+                            )
+                            drawArc(
+                                color = VoltLemon,
+                                startAngle = -90f,
+                                sweepAngle = 360f * fraction,
+                                useCenter = false,
+                                topLeft = Offset(stroke / 2f, stroke / 2f),
+                                size = Size(d, d),
+                                style = Stroke(width = stroke, cap = StrokeCap.Round)
+                            )
+                        }
+                        Text(
+                            text = String.format(Locale.US, "%02d:%02d", mins, secs),
+                            color = StudioWhite,
+                            fontSize = 38.sp,
+                            fontWeight = FontWeight.Black
                         )
                     }
-                    Text(
-                        text = String.format(java.util.Locale.US, "%02d:%02d", mins, secs),
-                        color = StudioWhite,
-                        fontSize = 36.sp,
-                        fontWeight = FontWeight.Black
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(5, 10, 15, 25, 45).forEach { m ->
+                        OdakPillChip(
+                            label = "${m}d",
+                            selected = totalSeconds == m * 60,
+                            onClick = { running = false; totalSeconds = m * 60; remainingSeconds = m * 60 },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OdakPrimaryButton(
+                        text = if (running) "Duraklat" else "Başlat",
+                        onClick = { running = !running },
+                        modifier = Modifier.weight(1.4f),
+                        height = 46.dp
+                    )
+                    OdakSecondaryButton(
+                        text = "Sıfırla",
+                        onClick = { running = false; remainingSeconds = totalSeconds },
+                        modifier = Modifier.weight(0.9f),
+                        height = 46.dp
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(5, 10, 15, 25, 45).forEach { m ->
-                        val sel = totalSeconds == m * 60
-                        OutlinedButton(
-                            onClick = { running = false; totalSeconds = m * 60; remainingSeconds = m * 60 },
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                        ) {
-                            Text("${m}d", color = if (sel) StudioWhite else StudioMuted, fontSize = 11.5.sp, fontWeight = if (sel) FontWeight.Black else FontWeight.Normal)
-                        }
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(
-                        onClick = { running = !running },
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = StudioWhite, contentColor = StudioBlack)
-                    ) { Text(if (running) "Duraklat" else "Başlat", fontWeight = FontWeight.Black) }
-                    OutlinedButton(
-                        onClick = { running = false; remainingSeconds = totalSeconds },
-                        shape = RoundedCornerShape(10.dp)
-                    ) { Text("Sıfırla", color = StudioWhite) }
-                }
             }
         }
 
-        // 4-channel Ambient Focus Sound Mixer
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(StudioSurface, RoundedCornerShape(16.dp))
-                .border(1.dp, StudioBorder, RoundedCornerShape(16.dp))
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        // 4-Channel Ambient Sound Mixer
+        OdakCard(padding = 16.dp, spacing = 10.dp) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("ÇEVRİMDIŞI SES MİKSERİ", color = StudioMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                OutlinedButton(
+                OdakSectionLabel("ÇEVRİMDIŞI SES MİKSERİ")
+                OdakSecondaryButton(
+                    text = "Sustur",
+                    height = 32.dp,
                     onClick = {
                         mixer.stopAll()
                         brownVol = 0f; pinkVol = 0f; whiteVol = 0f; rainVol = 0f
-                    },
-                    shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
-                ) { Text("Sustur", color = StudioSilver, fontSize = 11.sp) }
+                    }
+                )
             }
             AmbientMixRow("Kahverengi Gürültü", brownVol) { brownVol = it; mixer.setVolume(AmbientChannel.BROWN_NOISE, it) }
             AmbientMixRow("Pembe Gürültü", pinkVol) { pinkVol = it; mixer.setVolume(AmbientChannel.PINK_NOISE, it) }
@@ -239,14 +228,20 @@ fun FocusZoneScreen(
     }
 }
 
-
 @Composable
 private fun AmbientMixRow(label: String, vol: Float, onChange: (Float) -> Unit) {
-    Column {
+    val active = vol > 0.01f
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (active) VoltLemonSurface else StudioObsidian, RoundedCornerShape(12.dp))
+            .border(1.dp, if (active) VoltLemonBorder else StudioBorder, RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+    ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, color = StudioSilver, fontSize = 12.sp)
-            Text("%${(vol * 100).toInt()}", color = StudioWhite, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+            Text(label, color = if (active) VoltLemon else StudioSilver, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text("%${(vol * 100).toInt()}", color = if (active) VoltLemon else StudioWhite, fontSize = 11.5.sp, fontWeight = FontWeight.Black)
         }
-        Slider(value = vol, onValueChange = onChange)
+        Slider(value = vol, onValueChange = onChange, colors = odakSliderColors())
     }
 }

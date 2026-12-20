@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -46,23 +47,23 @@ fun DesktopSplashScreen(onFinished: () -> Unit) {
     val exitAlpha = remember { Animatable(1f) }
 
     val particles = remember {
-        List(22) { idx ->
+        List(24) { idx ->
             Triple((idx * 2.3999632).toFloat(), 0.55f + ((idx * 37) % 100) / 145f, (idx % 3 + 1) * 1.4f)
         }
     }
 
     LaunchedEffect(Unit) {
-        launch { converge.animateTo(1f, tween(1150, easing = FastOutSlowInEasing)) }
-        delay(400)
-        launch { crystalDraw.animateTo(1f, tween(850, easing = FastOutSlowInEasing)) }
-        delay(800)
+        launch { converge.animateTo(1f, tween(1050, easing = FastOutSlowInEasing)) }
+        delay(360)
+        launch { crystalDraw.animateTo(1f, tween(800, easing = FastOutSlowInEasing)) }
+        delay(740)
         launch {
-            corePulse.animateTo(1.08f, tween(170, easing = FastOutSlowInEasing))
-            corePulse.animateTo(1f, tween(210, easing = FastOutSlowInEasing))
+            corePulse.animateTo(1.09f, tween(160, easing = FastOutSlowInEasing))
+            corePulse.animateTo(1f, tween(200, easing = FastOutSlowInEasing))
         }
-        launch { titleAlpha.animateTo(1f, tween(450, easing = LinearEasing)) }
-        delay(750)
-        exitAlpha.animateTo(0f, tween(260, easing = FastOutSlowInEasing))
+        launch { titleAlpha.animateTo(1f, tween(420, easing = LinearEasing)) }
+        delay(700)
+        exitAlpha.animateTo(0f, tween(240, easing = FastOutSlowInEasing))
         onFinished()
     }
 
@@ -76,19 +77,36 @@ fun DesktopSplashScreen(onFinished: () -> Unit) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Canvas(
-                modifier = Modifier.size(180.dp).graphicsLayer { scaleX = corePulse.value; scaleY = corePulse.value }
+                modifier = Modifier.size(192.dp).graphicsLayer { scaleX = corePulse.value; scaleY = corePulse.value }
             ) {
                 val cx = size.width / 2f; val cy = size.height / 2f; val r = size.minDimension * 0.36f
                 val c = converge.value; val drawP = crystalDraw.value
+
+                // Subtle Electrolyte Volt radial aura
+                if (drawP > 0.2f) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(VoltLemon.copy(alpha = 0.22f * drawP), Color.Transparent),
+                            center = Offset(cx, cy),
+                            radius = r * 1.45f
+                        ),
+                        radius = r * 1.45f,
+                        center = Offset(cx, cy)
+                    )
+                }
+
                 val pa = (1f - c * 0.85f).coerceIn(0f, 1f)
                 if (pa > 0.02f) {
                     particles.forEachIndexed { idx, (angleBase, radF, sw) ->
-                        val a = angleBase + c * 1.1f * (if (idx % 2 == 0) 1f else -1f)
+                        val a = angleBase + c * 1.15f * (if (idx % 2 == 0) 1f else -1f)
                         val dist = r * (1.85f * radF) * (1f - c * 0.92f)
-                        drawCircle(Color.White.copy(alpha = pa * 0.72f), sw.dp.toPx(), Offset(cx + cos(a) * dist, cy + sin(a) * dist))
+                        val col = if (idx % 3 == 0) VoltLemon else StudioWhite
+                        drawCircle(col.copy(alpha = pa * 0.78f), sw.dp.toPx(), Offset(cx + cos(a) * dist, cy + sin(a) * dist))
                     }
                 }
+
                 if (drawP > 0f) {
+                    drawCircle(VoltLemon.copy(alpha = 0.16f * drawP), r * 1.18f, Offset(cx, cy), style = Stroke(1.dp.toPx()))
                     val sides = 12; val outer = Path(); val inner = Path(); val innerR = r * 0.56f
                     val maxStep = sides * drawP
                     for (i in 0..sides) {
@@ -97,17 +115,32 @@ fun DesktopSplashScreen(onFinished: () -> Unit) {
                         else if (i <= maxStep) { outer.lineTo(cx + cos(a) * r, cy + sin(a) * r); inner.lineTo(cx + cos(a) * innerR, cy + sin(a) * innerR) }
                     }
                     if (drawP > 0.98f) { outer.close(); inner.close() }
-                    drawPath(outer, Color.White, style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                    drawPath(inner, Color.White.copy(alpha = 0.42f * drawP), style = Stroke(1.3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                    val dR = r * 0.21f * drawP
+                    drawPath(outer, StudioWhite, style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    drawPath(inner, VoltLemon.copy(alpha = 0.55f * drawP), style = Stroke(1.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+
+                    val rayAlpha = ((drawP - 0.35f) / 0.65f).coerceIn(0f, 1f)
+                    if (rayAlpha > 0f) {
+                        for (k in 0 until 4) {
+                            val a = (-PI / 2.0 + k * (PI / 2.0)).toFloat()
+                            drawLine(
+                                VoltLemon.copy(alpha = rayAlpha * 0.9f),
+                                Offset(cx + cos(a) * (r * 0.95f), cy + sin(a) * (r * 0.95f)),
+                                Offset(cx + cos(a) * (r * 0.32f), cy + sin(a) * (r * 0.32f)),
+                                1.9.dp.toPx(),
+                                StrokeCap.Round
+                            )
+                        }
+                    }
+
+                    val dR = r * 0.22f * drawP
                     val d = Path().apply { moveTo(cx, cy - dR); lineTo(cx + dR * 0.78f, cy); lineTo(cx, cy + dR); lineTo(cx - dR * 0.78f, cy); close() }
-                    drawPath(d, Color.White.copy(alpha = drawP))
+                    drawPath(d, VoltLemon.copy(alpha = drawP))
                 }
             }
             Spacer(Modifier.height(18.dp))
-            Text("ODAK", color = StudioWhite, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 8.sp, modifier = Modifier.graphicsLayer { alpha = titleAlpha.value })
+            Text("ODAK", color = StudioWhite, fontSize = 32.sp, fontWeight = FontWeight.Black, letterSpacing = 8.sp, modifier = Modifier.graphicsLayer { alpha = titleAlpha.value })
             Spacer(Modifier.height(6.dp))
-            Text("SALYASÜMÜKOĞULLARI STUDIO", color = StudioMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.8.sp, modifier = Modifier.graphicsLayer { alpha = titleAlpha.value * 0.85f })
+            Text("SAYIN STUDIO", color = VoltLemon, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 3.4.sp, modifier = Modifier.graphicsLayer { alpha = titleAlpha.value * 0.92f })
         }
     }
 }

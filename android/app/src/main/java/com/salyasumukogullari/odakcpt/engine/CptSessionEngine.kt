@@ -62,6 +62,7 @@ class CptSessionEngine(
 
     private var testJob: Job? = null
     private var distractorJob: Job? = null
+    private var activeTargetSymbol: StimulusSymbol = StimulusSymbol.TARGET_FILLED_STAR
     private var currentTrialSpec: TrialSpec? = null
     private var currentPresentationUptimeMs: Long = 0L
     private var currentInStimulusWindow: Boolean = false
@@ -82,6 +83,7 @@ class CptSessionEngine(
     ) {
         stopSession()
         recordedTrials.clear()
+        activeTargetSymbol = targetSymbol
 
         testJob = scope.launch(Dispatchers.Default) {
             val steps = listOf(3 to "3", 2 to "2", 1 to "1", 1 to "BAŞLA!")
@@ -253,7 +255,7 @@ class CptSessionEngine(
                     isAnticipatory -> "ÇOK ERKEN (<100 ms) • Kartı görüp dokunun"
                     spec.symbol.isTarget && !isRepeat -> "DOĞRU HEDEF • ${rtMs.toInt()} ms"
                     spec.symbol.isTarget && isRepeat -> "TEKRARLI BASIM • Tek kez dokunun"
-                    else -> "HEDEF DIŞI • Yalnızca Dolu Yıldız'da dokunun"
+                    else -> "HEDEF DIŞI • Yalnızca ${activeTargetSymbol.displayName} gördüğünüzde dokunun"
                 }
             }
         }

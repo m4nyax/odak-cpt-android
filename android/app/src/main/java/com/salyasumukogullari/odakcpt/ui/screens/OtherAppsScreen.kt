@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,13 +39,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.salyasumukogullari.odakcpt.BuildConfig
 import com.salyasumukogullari.odakcpt.R
+import com.salyasumukogullari.odakcpt.ui.components.OdakCard
+import com.salyasumukogullari.odakcpt.ui.components.OdakPrimaryButton
+import com.salyasumukogullari.odakcpt.ui.components.OdakSecondaryButton
+import com.salyasumukogullari.odakcpt.ui.components.OdakSectionLabel
+import com.salyasumukogullari.odakcpt.ui.components.OdakStatusBadge
 import com.salyasumukogullari.odakcpt.ui.components.StudioAppBadgeIcon
-import com.salyasumukogullari.odakcpt.ui.theme.StudioBlack
-import com.salyasumukogullari.odakcpt.ui.theme.StudioBorder
-import com.salyasumukogullari.odakcpt.ui.theme.StudioMuted
-import com.salyasumukogullari.odakcpt.ui.theme.StudioSilver
-import com.salyasumukogullari.odakcpt.ui.theme.StudioSurface
-import com.salyasumukogullari.odakcpt.ui.theme.StudioWhite
+import com.salyasumukogullari.odakcpt.ui.theme.*
 
 private data class StudioProduct(
     val key: String,
@@ -58,13 +57,12 @@ private data class StudioProduct(
 )
 
 /**
- * Salyasümükoğulları Studio — KYKTagram tarzı sade siyah-beyaz Stüdyo & Ürün Vitrini.
- * Güncel simgeler, kısa açıklamalar, sayinenes66123@gmail.com iletişim kısayolu,
- * Muhammed Enes SAYIN imzası ve manuel OTA güncelleme kontrolü içerir.
+ * SAYIN STUDIO — KYKTagram Ekosistemi Siyah • Beyaz • Elektrolit Volt Limon Ürün Vitrini.
  */
 @Composable
 fun OtherAppsScreen(
     onCheckUpdate: () -> Unit = {},
+    onOpenPrivacy: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -84,7 +82,7 @@ fun OtherAppsScreen(
     fun sendEmail() {
         runCatching {
             val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$contactEmail")).apply {
-                putExtra(Intent.EXTRA_SUBJECT, "Salyasümükoğulları Studio — Odak v${BuildConfig.VERSION_NAME}")
+                putExtra(Intent.EXTRA_SUBJECT, "SAYIN STUDIO — Odak v${BuildConfig.VERSION_NAME}")
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(intent)
@@ -102,62 +100,13 @@ fun OtherAppsScreen(
     }
 
     val apps = listOf(
-        StudioProduct(
-            key = "odak_cpt",
-            name = "Odak",
-            category = "Bilişsel Performans",
-            summary = "Çeldiricili sürekli performans testi, 2D/3D + sesli uyaran motoru, odak oyunları ve çevrimdışı PDF karne.",
-            status = "v${BuildConfig.VERSION_NAME} • Kurulu",
-            url = "https://github.com/m4nyax/odak-cpt-android/releases/latest"
-        ),
-        StudioProduct(
-            key = "kyktagram",
-            name = "KYKTagram",
-            category = "Öğrenci & Kampüs",
-            summary = "KYK ve kampüs yaşamını tek çatı altında toplayan sade, hızlı ve topluluk odaklı sosyal deneyim.",
-            status = "GitHub Sürümü",
-            url = "https://github.com/m4nyax/kyktagram/releases/latest"
-        ),
-        StudioProduct(
-            key = "salyakasa",
-            name = "SalyaKasa",
-            category = "Kişisel Finans",
-            summary = "İnternetsiz çalışan, gizlilik odaklı bütçe, harcama ve birikim takip asistanı.",
-            status = "Geliştirmede",
-            url = "https://github.com/m4nyax"
-        ),
-        StudioProduct(
-            key = "salyadpi",
-            name = "SalyaDpi",
-            category = "Ağ & Gizlilik",
-            summary = "Yerel DNS/DoH yönetimi, bağlantı profili optimizasyonu ve izleyici filtreleme aracı.",
-            status = "Geliştirmede",
-            url = "https://github.com/m4nyax"
-        ),
-        StudioProduct(
-            key = "vara",
-            name = "Vara",
-            category = "Üretkenlik",
-            summary = "Sade arayüzlü, dikkat dağıtmayan günlük planlama ve kişisel düzen aracı.",
-            status = "Planlanıyor",
-            url = "https://github.com/m4nyax"
-        ),
-        StudioProduct(
-            key = "spotlog",
-            name = "SpotLog",
-            category = "Kayıt & Arşiv",
-            summary = "Konum, anı ve gözlem notlarını düzenli kartlar halinde çevrimdışı saklayan günlük.",
-            status = "Planlanıyor",
-            url = "https://github.com/m4nyax"
-        ),
-        StudioProduct(
-            key = "salyabelge",
-            name = "SalyaBelge",
-            category = "Belge & PDF",
-            summary = "Belgeleri hızlıca tarama, düzenleme, birleştirme ve PDF olarak dışa aktarma stüdyosu.",
-            status = "Geliştirmede",
-            url = "https://github.com/m4nyax"
-        )
+        StudioProduct("odak_cpt", "Odak", "Bilişsel Performans", "Çeldiricili sürekli performans testi, 16 görsel + 20 ses motoru, odak oyunları ve çevrimdışı PDF/CSV karne.", "v${BuildConfig.VERSION_NAME} • Kurulu", "https://github.com/m4nyax/odak-cpt-android/releases/latest"),
+        StudioProduct("kyktagram", "KYKTagram", "Öğrenci & Kampüs", "KYK ve kampüs yaşamını tek çatı altında toplayan sade, hızlı ve topluluk odaklı sosyal deneyim.", "GitHub Sürümü", "https://github.com/m4nyax/kyktagram/releases/latest"),
+        StudioProduct("salyakasa", "SalyaKasa", "Kişisel Finans", "İnternetsiz çalışan, gizlilik odaklı bütçe, harcama ve birikim takip asistanı.", "Geliştirmede", "https://github.com/m4nyax"),
+        StudioProduct("salyadpi", "SalyaDpi", "Ağ & Gizlilik", "Yerel DNS/DoH yönetimi, bağlantı profili optimizasyonu ve izleyici filtreleme aracı.", "Geliştirmede", "https://github.com/m4nyax"),
+        StudioProduct("vara", "Vara", "Üretkenlik", "Sade arayüzlü, dikkat dağıtmayan günlük planlama ve kişisel düzen aracı.", "Planlanıyor", "https://github.com/m4nyax"),
+        StudioProduct("spotlog", "SpotLog", "Kayıt & Arşiv", "Konum, anı ve gözlem notlarını düzenli kartlar halinde çevrimdışı saklayan günlük.", "Planlanıyor", "https://github.com/m4nyax"),
+        StudioProduct("salyabelge", "SalyaBelge", "Belge & PDF", "Belgeleri hızlıca tarama, düzenleme, birleştirme ve PDF olarak dışa aktarma stüdyosu.", "Geliştirmede", "https://github.com/m4nyax")
     )
 
     Column(
@@ -165,203 +114,108 @@ fun OtherAppsScreen(
             .fillMaxSize()
             .background(StudioBlack)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Header row
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "STÜDYO",
-                color = StudioWhite,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 1.5.sp
-            )
-            TextButton(onClick = onBack) {
-                Text("Geri", color = StudioSilver, fontSize = 13.sp)
+            Column {
+                Text("EKOSİSTEM", color = VoltLemon, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.6.sp)
+                Text("SAYIN STUDIO", color = StudioWhite, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
             }
+            OdakSecondaryButton("KVKK / Yasal", height = 36.dp, onClick = onOpenPrivacy)
         }
 
-        // Studio Hero Card (KYKTagram-aligned centered monochrome card)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(StudioSurface, RoundedCornerShape(16.dp))
-                .border(1.dp, StudioBorder, RoundedCornerShape(16.dp))
-                .padding(vertical = 22.dp, horizontal = 18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.studio_logo),
-                contentDescription = "Salyasümükoğulları Studio",
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .border(1.dp, StudioBorder, RoundedCornerShape(16.dp))
-            )
-            Text(
-                text = "SALYASÜMÜKOĞULLARI STUDIO",
-                color = StudioWhite,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 1.8.sp,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = "Sade, reklamsız, gizlilik ve yerel veri öncelikli yazılım ürünleri.",
-                color = StudioMuted,
-                fontSize = 11.5.sp,
-                textAlign = TextAlign.Center,
-                lineHeight = 16.sp
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedButton(
-                    onClick = { openUrl("https://github.com/m4nyax") },
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Text("GitHub", color = StudioWhite, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                }
-                OutlinedButton(
-                    onClick = onCheckUpdate,
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Text("Güncelleme Kontrolü", color = StudioWhite, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+        // Studio Hero Card
+        OdakCard(padding = 20.dp, spacing = 10.dp) {
+            Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Image(
+                    painter = painterResource(id = R.drawable.studio_logo),
+                    contentDescription = "SAYIN STUDIO",
+                    modifier = Modifier
+                        .size(72.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .border(1.5.dp, VoltLemonBorder, RoundedCornerShape(18.dp))
+                )
+                Text(
+                    text = "SAYIN STUDIO",
+                    color = StudioWhite,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 2.4.sp,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "Sade, reklamsız, gizlilik ve yerel veri öncelikli yazılım ekosistemi.",
+                    color = StudioSilver,
+                    fontSize = 11.5.sp,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 16.sp
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OdakSecondaryButton("GitHub", height = 38.dp, onClick = { openUrl("https://github.com/m4nyax") })
+                    OdakPrimaryButton("Güncelleme Kontrolü", height = 38.dp, onClick = onCheckUpdate)
                 }
             }
         }
 
-        // Section title
-        Text(
-            text = "UYGULAMALAR",
-            color = StudioMuted,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.6.sp,
-            modifier = Modifier.padding(top = 4.dp, start = 2.dp)
-        )
+        OdakSectionLabel("UYGULAMALAR", trailing = "${apps.size} ÜRÜN")
 
-        // Product cards
         apps.forEach { app ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(StudioSurface, RoundedCornerShape(15.dp))
-                    .border(1.dp, StudioBorder, RoundedCornerShape(15.dp))
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(StudioSurface)
+                    .border(1.dp, if (app.key == "odak_cpt") VoltLemonBorder else StudioBorder, RoundedCornerShape(16.dp))
                     .clickable { openUrl(app.url) }
                     .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 StudioAppBadgeIcon(appKey = app.key, sizeDp = 46.dp)
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = app.name,
-                            color = StudioWhite,
-                            fontSize = 14.5.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = app.status,
-                            color = StudioSilver,
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier
-                                .background(StudioBlack, RoundedCornerShape(6.dp))
-                                .border(1.dp, StudioBorder, RoundedCornerShape(6.dp))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(app.name, color = StudioWhite, fontSize = 14.5.sp, fontWeight = FontWeight.Black)
+                        OdakStatusBadge(app.status, accent = app.key == "odak_cpt")
                     }
-                    Text(
-                        text = app.category,
-                        color = StudioMuted,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = app.summary,
-                        color = StudioSilver,
-                        fontSize = 11.5.sp,
-                        lineHeight = 15.5.sp
-                    )
+                    Text(app.category, color = VoltLemon.copy(alpha = 0.85f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(app.summary, color = StudioSilver, fontSize = 11.5.sp, lineHeight = 15.5.sp)
                 }
             }
         }
 
-        // Contact card
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(StudioSurface, RoundedCornerShape(15.dp))
-                .border(1.dp, StudioBorder, RoundedCornerShape(15.dp))
-                .clickable { sendEmail() }
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = "İLETİŞİM VE GERİ BİLDİRİM",
-                color = StudioMuted,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.4.sp
-            )
-            Text(
-                text = contactEmail,
-                color = StudioWhite,
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { sendEmail() }) {
-                    Text("E-posta Gönder", color = StudioWhite, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                }
-                TextButton(onClick = { copyEmail() }) {
-                    Text("Kopyala", color = StudioSilver, fontSize = 11.5.sp)
+        OdakCard(padding = 16.dp, spacing = 6.dp) {
+            Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("İLETİŞİM VE GERİ BİLDİRİM", color = StudioMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                Text(contactEmail, color = StudioWhite, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { sendEmail() }) { Text("E-posta Gönder", color = VoltLemon, fontSize = 11.5.sp, fontWeight = FontWeight.Bold) }
+                    TextButton(onClick = { copyEmail() }) { Text("Kopyala", color = StudioSilver, fontSize = 11.5.sp) }
                 }
             }
         }
 
-        // Developer signature (Muhammed Enes SAYIN — surname bold)
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 6.dp, bottom = 14.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
                 text = buildAnnotatedString {
                     append("Muhammed Enes ")
-                    withStyle(SpanStyle(fontWeight = FontWeight.Black, color = StudioWhite)) {
-                        append("SAYIN")
-                    }
+                    withStyle(SpanStyle(fontWeight = FontWeight.Black, color = VoltLemon)) { append("SAYIN") }
+                    append("  •  SAYIN STUDIO")
                 },
                 color = StudioSilver,
-                fontSize = 13.5.sp,
+                fontSize = 13.sp,
                 letterSpacing = 0.4.sp
             )
-            Text(
-                text = "Odak v${BuildConfig.VERSION_NAME} • Tıbbi tanı aracı değildir",
-                color = StudioMuted,
-                fontSize = 10.sp
-            )
+            Text("Odak v${BuildConfig.VERSION_NAME} • Tıbbi tanı aracı değildir", color = StudioMuted, fontSize = 10.sp)
         }
     }
 }

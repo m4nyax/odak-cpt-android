@@ -1,25 +1,14 @@
-# Odak-CPT — Salyasümükoğulları Studio
+# Odak v2.1.0 (Android) — SAYIN STUDIO
 
-**Odak-CPT v1.0.0**, dikkat, zamanlama, dürtüsellik ve çeldirici dayanıklılığını cihaz içinde ölçmeye ve takip etmeye odaklanan, siyah-beyaz monokrom arayüzlü bir Android (**Kotlin + Jetpack Compose**) uygulamasıdır.
+**Odak v2.1.0**, dikkat, zamanlama, dürtüsellik ve çeldirici dayanıklılığını cihaz içinde ölçen ve günlük DEHB odak araçlarını birleştiren, **Siyah • Beyaz • Elektrolit Volt Limon (`#D4FF00`)** tasarımlı Android (**Kotlin + Jetpack Compose**) uygulamasıdır.
 
-> **Tıbbi Sorumluluk Reddi:** Bu uygulama bir **tıbbi tanı aracı değildir**. Yalnızca kişisel dikkat ve odak performansı takip/değerlendirme aracıdır; profesyonel klinik değerlendirmenin yerine geçmez.
+> **Tıbbi Sorumluluk Reddi:** Bu uygulama bir **tıbbi tanı aracı değildir**. Yalnızca kişisel dikkat ve odak performansı takip/değerlendirme aracıdır.
 
-## Öne Çıkan Özellikler (v1.0.0)
+## Öne Çıkan Özellikler (v2.1.0)
+- **SAYIN STUDIO & Elektrolit Volt Limon Görsel Kimlik:** KYKTagram ekosistemiyle uyumlu yüksek kontrastlı siyah, beyaz ve Volt Limon arayüz.
+- **Bugün & Odaklan Merkezi:** 7 günlük esnek odak ritmi, 10 sn durum kontrolü, Akıl Boşaltma (Brain Dump), Mikro Adım görev parçalayıcı, görsel sayaç, 4 kanallı ses mikseri ve 4-4-4-4 Kutu Nefesi.
+- **8 Aşamalı d-CPT Testi:** 10 dolu hedef şekil, 16 görsel + 20 stüdyo WAV ses çeldirici, Kalibrasyon & Alıştırma, ön kamera baş-dönüşü ve 50 Hz IMU takibi, `d'`/`c`/EVI skorlama, A4 PDF ve CSV dışa aktarım.
+- **6 Odak Oyunu + Rehber:** Schulte 5×5, Eriksen Flanker, Konum Stroop, İz Sürme A & B, Sıra Hafızası ve PVT Refleks Sayacı.
+- **%100 Cihaz İçi (KVKK Uyumlu) + GitHub Releases OTA:** Tuzlu SHA-256 PIN, JSON yedekleme ve sunucusuz otomatik sürüm kontrolü.
 
-- **"Gürültüden Tek Odağa" Açılış Animasyonu:** 60 FPS Compose Canvas + 12 köşeli Salyasümükoğulları Studio kristal logosu (dokunarak geçilebilir).
-- **Tek Çizgi Vektör 4'lü Alt Menü:** Test, Oyunlar, Arşiv ve Stüdyo sekmeleri için keskin monokrom simgeler.
-- **Sadeleştirilmiş CPT Test Ekranı:** Üstte 2 dp ilerleme çizgisi ve minimal çıkış simgesiyle dikkati dağıtmayan, sıfır gürültülü odak düzeni.
-- **20 Stüdyo WAV Sesli Çeldirici + 3D Perspektifli Görsel Çeldiriciler:** `res/raw/` içine gömülü 44.1 kHz, 16-bit PCM, RMS dengeli (`-15 dBFS` civarı) ve peak-limited (`-1.0 dBFS`) 20 özgün ses; `SoundPool` ön yükleme + `AudioTrack` yedeği ve `graphicsLayer` 3D derinlik katmanı.
-- **Arşiv PDF İndirme & Paylaşım:** Her geçmiş oturum kartında tek tıkla **PDF İndir** ve **Paylaş** (`MediaStore.Downloads` + `FileProvider` güvenli yedek). Ayrıca en az 2 oturumda karşılaştırmalı PDF raporu.
-- **Sunucusuz GitHub Releases OTA Güncelleme:** SemVer (`MAJOR.MINOR.PATCH`) kontrolü, sürüm notları penceresi, SHA-256 doğrulama ve tek dokunuşla APK kurulumu.
-- **%100 Cihaz İçi (KVKK Uyumlu / 0 TL):** Tüm test sonuçları, profiller, tuzlanmış SHA-256 PIN ve yedekler yalnızca cihazda tutulur.
-- **Stüdyo Sayfası:** Salyasümükoğulları Studio ürün vitrini (`Odak-CPT`, `KYKTagram`, `SalyaKasa`, `SalyaDpi`, `Vara`, `SpotLog`, `SalyaBelge`), `sayinenes66123@gmail.com` iletişim kısayolu ve **Muhammed Enes SAYIN** imzası.
-
-## Derleme (GitHub Actions)
-
-Depo `.github/workflows/build-apk.yml` ile JDK 17 ve Gradle 8.7 kullanarak birim testleri (`testDebugUnitTest`), lint kontrolünü (`lintDebug`) ve Debug/Release APK derlemesini otomatik yürütür.
-
-## Lisans
-
-Tüm hakları saklıdır. Ayrıntılar için `LICENSE` dosyasına bakın.
-**Geliştirici:** Muhammed Enes SAYIN — Salyasümükoğulları Studio (`sayinenes66123@gmail.com`)
+**Geliştirici:** Muhammed Enes SAYIN — **SAYIN STUDIO** (`sayinenes66123@gmail.com`)
